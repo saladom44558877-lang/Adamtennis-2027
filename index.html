@@ -30,6 +30,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 <div class="bar">
   <div class="group"><button class="btn" id="prev" aria-label="上一週">‹</button><span id="range"></span><button class="btn" id="next" aria-label="下一週">›</button><button class="btn" id="now">今天</button></div>
   <div class="group" id="filters"></div>
+  <button class="btn" id="find">查詢訂單</button>
 </div>
 <style>
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
@@ -116,7 +117,7 @@ function form(){const[a,t]=total();
   <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off">
   <div class="row"><button type="button" class="btn" data-close>返回</button><button class="main" id="send">送出報名</button></div></form>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.id==='retry'){load(true)}else if(b.id==='prev'){week--;sel=0;render()}else if(b.id==='next'){week++;sel=0;render()}
+  if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){week--;sel=0;render()}else if(b.id==='next'){week++;sel=0;render()}
   else if(b.id==='now'){week=0;sel=(today.getDay()+6)%7;render()}
   else if(d.f){filter=d.f;render()}else if(d.d){sel=+d.d;render()}
   else if(d.id)detail(slots.find(s=>s.id===d.id));
@@ -134,7 +135,23 @@ async function load(jump){
   }catch(e){$('#msg').innerHTML='課表載入失敗。<button class="btn" id="retry">重新載入</button>'}
   render();
 }
+function lookupForm(){
+  show(`<h2>查詢訂單</h2><form id="q"><label for="qc">報名時填的手機或 LINE ID</label><input id="qc" required autocomplete="off">
+  <div class="row"><button type="button" class="btn" data-close>關閉</button><button class="main" id="qb">查詢</button></div></form><div id="res" role="status"></div>`)}
+async function lookup(){
+  const b=$('#qb'), out=$('#res'), q=$('#qc').value;b.disabled=true;out.innerHTML='<p class="note">查詢中…</p>';
+  try{
+    const r=await (await fetch(API,{method:'POST',body:JSON.stringify({action:'lookup',contact:q})})).json();
+    if(!r.ok)out.innerHTML=`<p>${esc(r.error)}</p>`;
+    else if(!r.orders.length)out.innerHTML='<p>查不到報名紀錄。請確認和報名時填的一樣。</p>';
+    else out.innerHTML=r.orders.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(o=>{
+      const paid=o.status==='已繳費✅', bad=o.off||o.status==='已取消';
+      return`<p><b>${esc(o.date)} ${esc(o.time)}</b>　${esc(o.type)} ${esc(o.court)}<br><span class="st ${bad?'bad':paid?'ok':''}">${esc(o.status)}</span>${o.off?' <span class="st bad">停課</span>':''}　NT$${Number(o.fee)}<br><span class="note">訂單 ${esc(o.orderId)}</span></p>`}).join('');
+  }catch(err){out.innerHTML='<p>查詢失敗，請稍後再試。</p>'}
+  b.disabled=false;
+}
 document.addEventListener('submit',async e=>{e.preventDefault();
+  if(e.target.id==='q')return lookup();
   const b=$('#send');b.disabled=true;b.textContent='送出中…';
   const note=(title,text)=>{dlg.innerHTML=`<h2>${title}</h2><p>${text}</p><div class="row"><button class="main" data-close>好</button></div>`;if(!dlg.open)dlg.showModal()};
   try{
