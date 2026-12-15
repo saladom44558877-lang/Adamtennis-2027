@@ -102,7 +102,7 @@ dialog label{display:block;margin-top:6px}
 <script>
 // ===== 設定：要改帳號或地點就改這裡 =====
 const API='https://script.google.com/macros/s/AKfycbynLjLLp70clBey3Em7mpRDzInwxPqHd8orjn5B4E86vMyPiaHcvTJNcoTHnHQED2yjdQ/exec';
-const BANK={name:'國泰世華（013）',acct:'0685-0624-1972'};
+let BANK={name:'',acct:''};   // 收款帳號由後端提供，要改請改 Code.gs 的 BANK
 const PLACE={name:'中正河濱網球場',map:'https://maps.app.goo.gl/ZYJNHE8QJwikpnTs8',uber:'100 台北市中正區螢雪里詔安街38巷2弄1號',uberMap:'https://maps.app.goo.gl/FoguUjhCvp3M26Xs5'};
 const PAID='已繳費✅';
 // ======================================
@@ -203,7 +203,7 @@ const statusOf=o=>{const s=[...new Set(o.lines.map(l=>l.status))];return s.lengt
 const cls=s=>s===PAID?'s-ok':s==='待確認'||s==='部分已繳費'?'s-wait':'s-bad';
 const has=(o,f)=>f==='全部'||o.lines.some(l=>l.status===f);   // 訂單裡只要有一堂符合，就出現在那個分頁
 const chip=o=>{const s=new Set(o.lines.map(l=>l.status));return s.has(PAID)&&s.has('待確認')?'部分已繳費':statusOf(o)};
-async function loadOrders(){const r=await api({action:'admin_orders'});orders=r.orders;slots=r.slots||[];renderOrders()}
+async function loadOrders(){const r=await api({action:'admin_orders'});orders=r.orders;if(r.bank)BANK=r.bank;slots=r.slots||[];renderOrders()}
 function renderOrders(){
   const F=['待確認',PAID,'已取消','全部'];
   $('#ofilters').innerHTML=F.map(f=>`<button class="btn" data-of="${f}" aria-pressed="${f===ofilter}">${f==='已繳費✅'?'已繳費':f} ${orders.filter(o=>has(o,f)).length}</button>`).join('');
@@ -363,7 +363,7 @@ if(/[?&]demo\b/.test(location.search)){
   window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,250));const b=JSON.parse(o.body);let out;
     if(b.key!=='demo')out={ok:false,auth:false,error:'示範模式密碼是 demo'};
     else if(b.action==='admin_orders'){data.forEach(x=>x.lines.forEach(l=>{if(!l.row)l.row=rowNo++;if(!demoSlots.some(s=>s.id===l.courseId))demoSlots.push({id:l.courseId,date:l.date,time:l.time,type:l.type,court:l.court,cap:4,paid:0,status:'開放',price:l.list})}));
-      out={ok:true,orders:JSON.parse(JSON.stringify(data)),slots:demoSlots}}
+      out={ok:true,orders:JSON.parse(JSON.stringify(data)),slots:demoSlots,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'}}}
     else if(b.action==='admin_swap'){const x=data.find(y=>y.orderId===b.orderId);
       b.moves.forEach(m=>{const l=x.lines.find(y=>y.row===m.row),s=demoSlots.find(z=>z.id===m.to);
         Object.assign(l,{courseId:s.id,date:s.date,time:s.time,end:String(+s.time.slice(0,2)+1).padStart(2,'0')+s.time.slice(2),type:s.type,court:s.court})});out={ok:true,over:[]}}
