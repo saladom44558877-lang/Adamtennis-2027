@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>網球班教練後台</title>
+<style>
+:root{--bg:#f7efe8;--card:#fff;--ink:#2b1d16;--mute:#7a6357;--line:#e8d8cc;--accent:#b5532a;--on:#fff;--ok:#2f6a3a;--okbg:#e2f0e3;--wait:#8a5a00;--waitbg:#fbedc8;--bad:#a8262a;--badbg:#f9dcdc;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mute);font-size:13px;margin:0 0 12px}
+.tag{background:#f2e4b0;border-radius:4px;padding:1px 6px;font-size:12px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:8px 0 14px}
+.tabs button{background:none;border:0;padding:8px 2px;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);font-weight:700;border-color:var(--accent)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.main{background:var(--accent);color:var(--on);border:0;border-radius:10px;padding:8px 16px;font-weight:700}
+.warn{background:var(--card);border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:8px 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input[type=search],input[type=password],input[type=date]{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.nm{font-size:17px;font-weight:700}.meta{color:var(--mute);font-size:13px}
+.st{font-size:12px;border-radius:6px;padding:2px 8px;white-space:nowrap;background:var(--line)}
+.s-ok{background:var(--okbg);color:var(--ok)}.s-wait{background:var(--waitbg);color:var(--wait)}.s-bad{background:var(--badbg);color:var(--bad)}
+ul.ls{margin:8px 0;padding-left:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sum{font-weight:700}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%}
+#toast[hidden]{display:none}
+dialog{width:min(520px,100% - 24px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+textarea,pre{color:var(--ink);font-family:inherit;font-size:14px;line-height:1.6}
+textarea{width:100%;min-height:340px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+dialog input,dialog select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:16px;color-scheme:light}
+dialog label{display:block;margin-top:6px}
+.orig{font-weight:700;margin:2px 0 8px}
+.chg{margin-top:6px;padding:6px 10px;border-radius:8px;background:#fbe9de;color:var(--accent);font-weight:700}
+.eline.changed{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.att{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:var(--card);border:0;padding:5px 12px;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"].go{background:var(--ok);color:#fff}.seg button[aria-pressed="true"].lv{background:var(--wait);color:#fff}
+.feel{display:inline-flex;align-items:center;gap:4px;font-size:14px}.feel input{width:18px;height:18px;accent-color:var(--accent)}
+.feel.off{opacity:.4}
+.walk{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.walk input{flex:1;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
+.tw{font-size:11px;background:#f2e4b0;border-radius:4px;padding:0 5px;margin-left:4px}
+#econfirm{background:#fbe9de;border-radius:10px;padding:10px 12px;margin-top:8px}#econfirm ul{margin:4px 0;padding-left:18px}
+.stu{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+#login{max-width:360px;margin:60px auto}
+#login input{width:100%;margin:8px 0}
+[hidden]{display:none!important}
+</style>
+<main>
+<h1>網球班教練後台</h1>
+<p class="sub" id="demoNote" hidden><span class="tag">示範模式</span> 假資料，不會改到你的試算表</p>
+
+<section id="login" hidden>
+  <form id="lf"><label for="pw">後台密碼</label><input type="password" id="pw" autocomplete="current-password" required>
+  <button class="main" style="width:100%">登入</button><p class="meta" id="lerr" role="alert"></p></form>
+</section>
+
+<section id="app" hidden>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-orders" aria-selected="true">訂單管理</button>
+    <button role="tab" id="tab-remind" aria-selected="false">上課提醒</button>
+    <button role="tab" id="tab-attend" aria-selected="false">每日登記</button>
+    <span style="flex:1"></span><button class="btn" id="logout" style="margin:4px 0">登出</button>
+  </div>
+
+  <div id="v-orders">
+    <div class="bar" id="ofilters"></div>
+    <div class="bar"><input type="search" id="q" placeholder="搜尋姓名、電話或訂單編號" style="flex:1;min-width:200px"><button class="btn" id="reload">重新整理</button></div>
+    <div id="olist"><p class="empty">載入中…</p></div>
+  </div>
+
+  <div id="v-attend" hidden>
+    <div class="bar"><button class="btn" data-aday="-1">昨天</button><button class="btn" data-aday="0">今天</button><input type="date" id="apick" aria-label="選擇登記日期"></div>
+    <div id="alist"></div>
+  </div>
+
+  <div id="v-remind" hidden>
+    <div class="bar"><button class="btn" data-day="0">今天</button><button class="btn" data-day="1">明天</button><input type="date" id="pick" aria-label="選擇日期"></div>
+    <div id="rlist"></div>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script>
+// ===== 設定：要改帳號或地點就改這裡 =====
+const API='https://script.google.com/macros/s/AKfycbynLjLLp70clBey3Em7mpRDzInwxPqHd8orjn5B4E86vMyPiaHcvTJNcoTHnHQED2yjdQ/exec';
+const BANK={name:'國泰世華（013）',acct:'0685-0624-1972'};
+const PLACE={name:'中正河濱網球場',map:'https://maps.app.goo.gl/ZYJNHE8QJwikpnTs8',uber:'100 台北市中正區螢雪里詔安街38巷2弄1號',uberMap:'https://maps.app.goo.gl/FoguUjhCvp3M26Xs5'};
+const PAID='已繳費✅';
+// ======================================
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const W='日一二三四五六';
+const md=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`};
+const wd=iso=>{const[y,m,d]=iso.split('-').map(Number);return W[new Date(y,m-1,d).getDay()]};
+const md2=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${m}/${d}(${wd(iso)})`};
+const base=t=>String(t).startsWith('一對一')?'一對一':'小班';
+const level=t=>{const p=String(t).split('-');return p.length>1?p.slice(1).join('-'):''};
+const lvShort=t=>level(t).replace(/班$/,'');
+const label=t=>base(t)+(lvShort(t)?'・'+lvShort(t):'');
+const money=n=>'NT$ '+Number(n).toLocaleString();
+const court=c=>{const m=String(c).match(/(\d+)\s*號場/);return m?`第${m[1]}面`:String(c)};
+const todayISO=(k=0)=>new Date(Date.now()+k*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+let KEY='', orders=[], slots=[], ofilter='待確認';
+try{KEY=sessionStorage.getItem('adminKey')||''}catch(e){}
+
+// ---------- 文字範本 ----------
+function bill(o){
+  const ls=o.lines.filter(l=>l.status!=='已取消'&&l.status!=='已退費').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const levels=[...new Set(ls.map(l=>level(l.type)).filter(Boolean))].join('、')||base(ls[0]?.type||'');
+  const cnt={};ls.forEach(l=>{const b=base(l.type);cnt[b]=(cnt[b]||0)+1});
+  const full=ls.reduce((t,l)=>t+(l.list||l.fee),0), total=ls.reduce((t,l)=>t+l.fee,0);
+  return `哈囉！！${o.name}，很高興收到您的訂單，訂單明細如下，再麻煩您依照下列方式轉帳！
+
+🎾 網球課程繳費單
+
+學員：${o.name}
+訂單：${o.orderId}
+
+【課程資訊】
+班別：${levels}
+堂數：${Object.entries(cnt).map(([b,n])=>`${b} ${n} 堂`).join('、')}
+（共 ${ls.length} 堂）
+
+【時段】
+${ls.map(l=>`  ・${md2(l.date)} ${l.time}-${l.end} ${label(l.type)}`).join('\n')}
+
+【費用】
+原價：${money(full)}
+${full>total?`95 折：-${money(full-total)}\n`:''}合計：${money(total)}
+
+
+【轉帳】
+銀行：${BANK.name}
+帳號：${BANK.acct}
+
+⚠️ 轉帳後請截圖
+告知末三碼確認
+謝謝！`}
+function remind(c){
+  return `🎾 網球課提醒
+
+Hi 👋 提醒您 ${md(c.date)} 有課：
+📅 ${md(c.date)}(${wd(c.date)})
+⏰ ${c.time}-${c.end}（${label(c.type)}）
+📍 ${PLACE.name}　${court(c.court)}
+${PLACE.map}
+🚗 **搭 Uber 的同學**建議導航到：
+「${PLACE.uber}」
+${PLACE.uberMap}
+走過天橋就是球場囉！
+
+☀️ **記得準備：**
+💧 水
+🍌 上課前先吃點東西
+👕 運動服
+👟 運動鞋（有網球鞋更好
+🎾 球拍教練都會準備，不用另外攜帶～
+下雨停課會提前1小時另公布 🙏`}
+
+// ---------- 連線 ----------
+async function api(body){
+  const r=await (await fetch(API,{method:'POST',body:JSON.stringify({...body,key:KEY})})).json();
+  if(r.auth===false){logout(r.error);throw new Error(r.error)}
+  if(!r.ok)throw new Error(r.error||'操作失敗');
+  return r;
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
+async function copy(text){
+  try{await navigator.clipboard.writeText(text);return true}catch(e){}
+  const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok;
+}
+
+// ---------- 登入 ----------
+function logout(msg){KEY='';try{sessionStorage.removeItem('adminKey')}catch(e){}$('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||''}
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();KEY=$('#pw').value;$('#lerr').textContent='登入中…';
+  try{await loadOrders();try{sessionStorage.setItem('adminKey',KEY)}catch(e){}$('#login').hidden=true;$('#app').hidden=false;$('#lerr').textContent=''}
+  catch(err){$('#lerr').textContent=err.message}});
+$('#logout').onclick=()=>logout('已登出');
+
+// ---------- 訂單管理 ----------
+const statusOf=o=>{const s=[...new Set(o.lines.map(l=>l.status))];return s.length===1?s[0]:s.includes('待確認')?'待確認':s.includes(PAID)?PAID:s[0]};
+const cls=s=>s===PAID?'s-ok':s==='待確認'?'s-wait':'s-bad';
+async function loadOrders(){const r=await api({action:'admin_orders'});orders=r.orders;slots=r.slots||[];renderOrders()}
+function renderOrders(){
+  const F=['待確認',PAID,'已取消','全部'];
+  $('#ofilters').innerHTML=F.map(f=>`<button class="btn" data-of="${f}" aria-pressed="${f===ofilter}">${f==='已繳費✅'?'已繳費':f} ${f==='全部'?orders.length:orders.filter(o=>statusOf(o)===f).length}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  const list=orders.filter(o=>(ofilter==='全部'||statusOf(o)===ofilter)&&(!q||(o.name+o.contact+o.orderId).toLowerCase().includes(q)));
+  $('#olist').innerHTML=list.length?list.map(o=>{const st=statusOf(o),act=o.lines.filter(l=>l.status!=='已取消'&&l.status!=='已退費');
+    return`<div class="card"><div class="head"><div><div class="nm">${esc(o.name)}</div><div class="meta">${esc(o.contact)}・${esc(o.orderId)}・${esc(o.created)}</div></div><span class="st ${cls(st)}">${esc(st)}</span></div>
+    <ul class="ls">${o.lines.map(l=>`<li>${md2(l.date)} ${esc(l.time)}-${esc(l.end)} ${esc(label(l.type))} ${esc(l.court)}　<span style="white-space:nowrap">${money(l.fee)}</span>${l.status!==st?` <span class="st ${cls(l.status)}">${esc(l.status)}</span>`:''}</li>`).join('')}</ul>
+    <div class="sum">合計 ${money(act.reduce((t,l)=>t+l.fee,0))}（${act.length} 堂）</div>
+    <div class="acts"><button class="btn" data-bill="${esc(o.orderId)}">產生繳費單</button>${act.length?`<button class="btn" data-edit="${esc(o.orderId)}">換課</button>`:''}
+    ${st===PAID?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">改回待確認</button>`
+      :st==='已取消'?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">恢復訂單</button>`
+      :`<button class="main" data-pay="${esc(o.orderId)}" data-to="${PAID}">確認已繳費</button>`}
+    ${st!=='已取消'?`<button class="btn" data-cancel="${esc(o.orderId)}">取消訂單</button>`:''}</div></div>`}).join(''):'<p class="empty">沒有符合的訂單</p>';
+}
+async function setPay(id,to,btn){btn.disabled=true;btn.textContent='更新中…';
+  try{const r=await api({action:'admin_pay',orderId:id,status:to});
+    toast(r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`);
+    await loadOrders()}catch(e){toast(e.message);renderOrders()}}
+function showBill(o){const t=bill(o);
+  $('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2><textarea id="bt">${esc(t)}</textarea>
+  <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-copy="bt">複製繳費單</button></div>`;$('#dlg').showModal()}
+
+// ---------- 換課（只換時段，學費、狀態都不變）----------
+let editing=null;
+const live=l=>l.status!=='已取消'&&l.status!=='已退費';
+function slotOpts(skip){const mine=new Set((editing?editing.lines.filter(live):[]).map(l=>l.courseId));
+  const t=todayISO(), now=t+' '+new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit'});
+  return slots.filter(s=>s.id!==skip&&!mine.has(s.id)&&s.date+' '+s.time>now&&s.status==='開放').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+    .map(s=>`<option value="${esc(s.id)}">${md2(s.date)} ${esc(s.time)} ${esc(label(s.type))} ${esc(s.court)}（${s.paid}/${s.cap}）</option>`).join('');
+}
+const slotText=s=>`${md2(s.date)} ${s.time}${s.end?'-'+s.end:''} ${label(s.type)} ${s.court}`;
+function lineHTML(l){
+  return`<div class="eline card" style="margin:8px 0;padding:10px" data-row="${l.row}" data-orig="${esc(l.courseId)}">
+    <div class="meta">原本的課</div><div class="orig">${esc(slotText(l))}</div>
+    <label class="meta">改成<select class="ecs" style="width:100%;margin-top:2px"><option value="">不更換（維持原本的課）</option>${slotOpts(l.courseId)}</select></label>
+    <div class="chg" hidden></div></div>`}
+function showEdit(o){editing=o;const ls=o.lines.filter(live);
+  $('#dlg').innerHTML=`<h2 style="margin:0 0 4px;font-size:18px">換課：${esc(o.name)}</h2><p class="meta" style="margin:0">${esc(o.orderId)}・學費和繳費狀態不會改變</p>
+  <div id="elines">${ls.length?ls.map(lineHTML).join(''):'<p class="empty">這張訂單沒有可以換的課</p>'}</div>
+  <p id="eerr" role="alert" style="color:var(--bad)"></p>
+  <div class="row"><button class="btn" data-close>不換了</button>${ls.length?'<button class="main" id="esave">確認換課</button>':''}</div>`;
+  $('#dlg').showModal()}
+document.addEventListener('change',e=>{if(!e.target.classList.contains('ecs'))return;disarm();$('#eerr').textContent='';
+  const box=e.target.closest('.eline'), s=slots.find(x=>x.id===e.target.value), chg=box.querySelector('.chg');
+  if(!s){chg.hidden=true;box.classList.remove('changed');return}
+  chg.hidden=false;chg.textContent=`→ 換成：${slotText(s)}（${s.paid}/${s.cap}）`;box.classList.add('changed')});
+function disarm(){const b=$('#esave');if(b&&b.dataset.armed){delete b.dataset.armed;b.textContent='確認換課';const c=$('#econfirm');if(c)c.remove()}}
+async function saveEdit(btn){
+  const moves=[];
+  document.querySelectorAll('#elines .eline').forEach(b=>{const c=b.querySelector('.ecs').value;if(c)moves.push({row:+b.dataset.row,orig:b.dataset.orig,courseId:c})});
+  if(!moves.length){$('#eerr').textContent='還沒有選要換成哪一堂課';return}
+  const ids=moves.map(m=>m.courseId);
+  if(new Set(ids).size<ids.length){$('#eerr').textContent='兩堂課不能換到同一個時段';return}
+  const kept=new Set(editing.lines.filter(live).map(l=>l.courseId).filter(id=>!moves.some(m=>m.orig===id)));
+  if(ids.some(id=>kept.has(id))){$('#eerr').textContent='這張訂單已經有那堂課';return}
+  const find=id=>slots.find(x=>x.id===id), old=id=>{const l=editing.lines.find(x=>x.courseId===id);return l?slotText(l):id};
+  if(!btn.dataset.armed){   // 防呆：先列出變更，再按一次才送出
+    $('#eerr').insertAdjacentHTML('afterend',`<div id="econfirm"><b>請確認換課：</b><ul>${moves.map(m=>`<li>${esc(old(m.orig))}<br>→ <b>${esc(slotText(find(m.courseId)))}</b></li>`).join('')}</ul></div>`);
+    btn.dataset.armed=1;btn.textContent='確定，換課';$('#econfirm').scrollIntoView({block:'nearest'});return}
+  btn.disabled=true;btn.textContent='換課中…';
+  try{const r=await api({action:'admin_swap',orderId:editing.orderId,moves:moves.map(m=>({row:m.row,from:m.orig,to:m.courseId}))});
+    $('#dlg').close();toast(r.over&&r.over.length?`已換課，但這些課已超過人數上限：${r.over.join('、')}`:'已換課，報名工作表已同步');await loadOrders()}
+  catch(err){$('#eerr').textContent=err.message;btn.disabled=false;disarm()}}
+
+// ---------- 每日登記（出席、請假、場地費）----------
+let aDay=todayISO(), aCs=null, courtFee=220;
+async function loadAttend(iso){aDay=iso;$('#apick').value=iso;
+  document.querySelectorAll('[data-aday]').forEach(b=>b.setAttribute('aria-pressed',todayISO(+b.dataset.aday)===iso));
+  $('#alist').innerHTML='<p class="empty">載入中…</p>';
+  try{const r=await api({action:'admin_day',date:iso});aCs=r.classes.filter(c=>!c.off);courtFee=r.courtFee||220;
+    aCs.forEach(c=>{c.walkins=(c.walkins||[]).map(w=>({...w,walk:1}))});renderAttend()}
+  catch(e){$('#alist').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
+function attRow(p,ci,k,i){const leave=p.attend==='請假';
+  return`<div class="att"><span><b>${esc(p.name)}</b>${p.walk?'<span class="tw">臨時加課</span>':p.status!==PAID?` <span class="st s-wait">${esc(p.status)}</span>`:''}</span>
+    <span style="display:inline-flex;gap:10px;align-items:center">
+      <span class="seg"><button class="go" data-att="${ci}|${k}|${i}" data-v="已到" aria-pressed="${p.attend==='已到'}">已到</button><button class="lv" data-att="${ci}|${k}|${i}" data-v="請假" aria-pressed="${leave}">請假</button></span>
+      <label class="feel ${leave?'off':''}"><input type="checkbox" class="feecb" data-p="${ci}|${k}|${i}" ${p.fee?'checked':''} ${leave?'disabled':''}>場地費</label>
+      ${p.walk?`<button class="btn" style="padding:3px 10px;font-size:13px" data-walkdel="${ci}|${i}">移除</button>`:''}
+    </span></div>`}
+function renderAttend(){const cs=aCs||[];
+  $('#alist').innerHTML=`<p class="meta">${md2(aDay)}　共 ${cs.length} 堂課。勾選後會自動儲存到「出席」工作表。</p>`+(cs.length?cs.map((c,ci)=>{
+    const all=[...c.students,...c.walkins], came=all.filter(p=>p.attend==='已到').length, leave=all.filter(p=>p.attend==='請假').length, paid=all.filter(p=>p.fee).length;
+    return`<div class="card"><div class="head"><div><div class="nm">${esc(c.time)}-${esc(c.end)}　${esc(label(c.type))}</div>
+      <div class="meta">${esc(c.court)}｜應到 ${c.students.length} 位・已到 ${came} 位・請假 ${leave} 位${c.walkins.length?`・臨時 ${c.walkins.length} 位`:''}</div>
+      <div class="meta">場地費 NT$${courtFee}${came?` ÷ ${came} 人 ≈ 每人 NT$${Math.ceil(courtFee/came)}`:''}・已收 ${paid} 位</div></div></div>
+      ${c.students.map((p,i)=>attRow(p,ci,'s',i)).join('')||'<p class="meta">沒有報名的學生</p>'}
+      ${c.walkins.map((p,i)=>attRow(p,ci,'w',i)).join('')}
+      <div class="walk"><input id="walk${ci}" placeholder="臨時加課學生姓名" aria-label="臨時加課學生姓名"><button class="btn" data-walkadd="${ci}">＋ 加入</button></div></div>`}).join(''):'<p class="empty">這天沒有課</p>');}
+async function saveAtt(ci,p,attend,fee){const c=aCs[ci],prev={attend:p.attend,fee:p.fee};
+  p.attend=attend;p.fee=attend==='請假'?false:fee;renderAttend();
+  try{await api({action:'admin_attend',courseId:c.id,orderId:p.walk?'':p.orderId,name:p.name,attend:p.attend,fee:p.fee})}
+  catch(err){Object.assign(p,prev);renderAttend();toast('沒有存到：'+err.message)}}
+
+// ---------- 上課提醒 ----------
+let day=todayISO();
+async function loadDay(iso){day=iso;$('#pick').value=iso;
+  document.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',todayISO(+b.dataset.day)===iso));
+  $('#rlist').innerHTML='<p class="empty">載入中…</p>';
+  try{const r=await api({action:'admin_day',date:iso});const cs=r.classes;
+    $('#rlist').innerHTML=`<p class="meta">${md2(iso)}　共 ${cs.length} 堂課、${cs.reduce((t,c)=>t+c.students.length,0)} 位學生</p>`+(cs.length?cs.map((c,i)=>`<div class="card">
+      <div class="head"><div><div class="nm">${esc(c.time)}-${esc(c.end)}　${esc(label(c.type))}</div><div class="meta">${esc(c.court)}・${c.students.filter(s=>s.status===PAID).length}/${c.cap} 已繳費</div></div>${c.off?'<span class="st s-bad">停課</span>':''}</div>
+      ${c.students.length?c.students.map(s=>`<div class="stu"><span>${esc(s.name)}　<span class="meta">${esc(s.contact)}</span></span><span class="st ${cls(s.status)}">${esc(s.status==='已繳費✅'?'已繳費':s.status)}</span></div>`).join(''):'<p class="meta">還沒有學生報名</p>'}
+      <div class="acts"><button class="main" data-rem="${i}">複製提醒訊息</button><button class="btn" data-names="${i}">複製學生名單</button></div>
+      <details style="margin-top:8px"><summary class="meta">預覽提醒訊息</summary><pre style="white-space:pre-wrap">${esc(remind(c))}</pre></details></div>`).join(''):'<p class="empty">這天沒有課</p>');
+    loadDay.cs=cs;
+  }catch(e){$('#rlist').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
+
+// ---------- 事件 ----------
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(['tab-orders','tab-remind','tab-attend'].includes(b.id)){const t=b.id.slice(4);
+    ['orders','remind','attend'].forEach(x=>{$('#tab-'+x).setAttribute('aria-selected',x===t);$('#v-'+x).hidden=x!==t});
+    if(t==='remind'&&!loadDay.cs)loadDay(day);if(t==='attend'&&!aCs)loadAttend(aDay)}
+  else if(d.aday!==undefined)loadAttend(todayISO(+d.aday));
+  else if(d.att!==undefined){const[ci,k,i]=d.att.split('|'),p=(k==='s'?aCs[ci].students:aCs[ci].walkins)[i];saveAtt(+ci,p,p.attend===d.v?'':d.v,p.fee)}
+  else if(d.walkadd!==undefined){const inp=$('#walk'+d.walkadd),n=inp.value.trim();if(!n){inp.focus();return}
+    const c=aCs[+d.walkadd];if(c.walkins.some(w=>w.name===n)){toast('這堂課已經有這位臨時學生');return}
+    const w={name:n,attend:'已到',fee:false,walk:1};c.walkins.push(w);inp.value='';saveAtt(+d.walkadd,w,'已到',false)}
+  else if(d.walkdel!==undefined){const[ci,i]=d.walkdel.split('|'),c=aCs[+ci],w=c.walkins[+i];
+    if(!b.dataset.armed){b.dataset.armed=1;b.textContent='再按一次移除';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='移除'}},4000);return}
+    try{await api({action:'admin_attend',courseId:c.id,name:w.name,remove:true});c.walkins.splice(+i,1);renderAttend()}catch(err){toast(err.message)}}
+  else if(d.of){ofilter=d.of;renderOrders()}
+  else if(b.id==='reload'){loadOrders().catch(err=>toast(err.message))}
+  else if(d.bill)showBill(orders.find(o=>o.orderId===d.bill));
+  else if(d.edit)showEdit(orders.find(o=>o.orderId===d.edit));
+  else if(b.id==='esave')saveEdit(b);
+  else if(d.pay)setPay(d.pay,d.to,b);
+  else if(d.cancel){ // LINE 內建瀏覽器不支援確認視窗，改成按兩次
+    if(b.dataset.armed){setPay(d.cancel,'已取消',b)}else{b.dataset.armed=1;b.textContent='再按一次確認取消';b.className='warn';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='取消訂單';b.className='btn'}},4000)}}
+  else if('close' in d)$('#dlg').close();
+  else if(d.copy){toast(await copy($('#'+d.copy).value)?'已複製，貼到 LINE 傳給學生':'無法自動複製，請長按文字自行複製')}
+  else if(d.day!==undefined)loadDay(todayISO(+d.day));
+  else if(d.rem!==undefined){toast(await copy(remind(loadDay.cs[+d.rem]))?'提醒訊息已複製':'無法自動複製，請展開預覽自行複製')}
+  else if(d.names!==undefined){const c=loadDay.cs[+d.names];toast(await copy(c.students.map(s=>`${s.name} ${s.contact}`).join('\n')||'（無學生）')?'學生名單已複製':'無法自動複製')}
+});
+$('#q').addEventListener('input',renderOrders);
+$('#apick').addEventListener('change',e=>e.target.value&&loadAttend(e.target.value));
+document.addEventListener('change',e=>{const f=e.target.closest('.feecb');if(!f)return;const[ci,k,i]=f.dataset.p.split('|'),p=(k==='s'?aCs[ci].students:aCs[ci].walkins)[i];saveAtt(+ci,p,p.attend,f.checked)});
+$('#pick').addEventListener('change',e=>e.target.value&&loadDay(e.target.value));
+
+// ---------- 示範模式（網址加 ?demo）----------
+if(/[?&]demo\b/.test(location.search)){
+  $('#demoNote').hidden=false;
+  const D=k=>todayISO(k), mk=(id,created,name,contact,ls,st)=>({orderId:id,created,name,contact,lines:ls.map(([k,time,type,court,fee])=>({courseId:'c'+k+time+court,date:D(k),time,end:String(+time.slice(0,2)+1).padStart(2,'0')+time.slice(2),type,court,fee:fee||(base(type)==='一對一'?1000:550),list:base(type)==='一對一'?1000:550,status:st}))});
+  let data=[mk('ORD-20261215-3381',D(0)+' 10:12','陳彥杰','0911222333',[[2,'19:00','小班-初階班','4 號場']],'待確認'),
+    mk('ORD-20261214-7702',D(-1)+' 21:40','林小美','line: mei_tennis',[[0,'20:00','小班-初階班','5 號場'],[1,'19:00','小班-進階班','6 號場'],[7,'20:00','小班-初階班','5 號場']],'待確認'),
+    mk('ORD-20261213-1550',D(-2)+' 09:05','王大明','0933444555',[[1,'06:30','一對一','5 號場']],PAID),
+    mk('ORD-20261212-9034',D(-3)+' 18:22','張雅婷','0955666777',[[0,'20:00','小班-初階班','5 號場'],[1,'19:00','小班-進階班','6 號場']],PAID),
+    mk('ORD-20261210-4417',D(-5)+' 12:00','李志豪','0977888999',[[3,'19:00','小班-初階班','4 號場']],'已取消')];
+  let rowNo=2;const att={};
+  const demoSlots=[];
+  for(let k=-6;k<15;k++){[['19:00','小班-初階班','4 號場',4],['20:00','小班-初階班','5 號場',4],['19:00','小班-進階班','6 號場',4]].concat(k%3===0?[['06:30','一對一','5 號場',1]]:[])
+    .forEach(([t,ty,ct,cap])=>demoSlots.push({id:'c'+k+t+ct,date:D(k),time:t,type:ty,court:ct,cap,paid:k%4===0?1:0,status:'開放',price:base(ty)==='一對一'?1000:550}))}
+  const tenLs=[...Array(10)].map((_,i)=>[i+1,'19:00','小班-初階班','4 號場',523]);data.splice(1,0,mk('ORD-20261215-6020',D(0)+' 08:30','黃琬真','0988000111',tenLs,'待確認'));
+  window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,250));const b=JSON.parse(o.body);let out;
+    if(b.key!=='demo')out={ok:false,auth:false,error:'示範模式密碼是 demo'};
+    else if(b.action==='admin_orders'){data.forEach(x=>x.lines.forEach(l=>{if(!l.row)l.row=rowNo++;if(!demoSlots.some(s=>s.id===l.courseId))demoSlots.push({id:l.courseId,date:l.date,time:l.time,type:l.type,court:l.court,cap:4,paid:0,status:'開放',price:l.list})}));
+      out={ok:true,orders:JSON.parse(JSON.stringify(data)),slots:demoSlots}}
+    else if(b.action==='admin_swap'){const x=data.find(y=>y.orderId===b.orderId);
+      b.moves.forEach(m=>{const l=x.lines.find(y=>y.row===m.row),s=demoSlots.find(z=>z.id===m.to);
+        Object.assign(l,{courseId:s.id,date:s.date,time:s.time,end:String(+s.time.slice(0,2)+1).padStart(2,'0')+s.time.slice(2),type:s.type,court:s.court})});out={ok:true,over:[]}}
+    else if(b.action==='admin_pay'){data.find(x=>x.orderId===b.orderId).lines.forEach(l=>l.status=b.status);out={ok:true,updated:1,over:[]}}
+    else if(b.action==='admin_day'){const m={};data.forEach(x=>x.lines.forEach(l=>{if(l.date!==b.date||l.status==='已取消')return;const k=l.time+l.court;
+      const a=att[l.courseId+'|'+x.orderId]||{};
+      (m[k]=m[k]||{id:l.courseId,date:l.date,time:l.time,end:l.end,type:l.type,court:l.court,cap:base(l.type)==='一對一'?1:4,off:false,students:[]}).students.push({name:x.name,contact:x.contact,status:l.status,orderId:x.orderId,attend:a.attend||'',fee:!!a.fee})}));
+      Object.values(m).forEach(c=>c.walkins=Object.entries(att).filter(([k])=>k.startsWith(c.id+'|W:')).map(([k,v])=>({name:k.split('|W:')[1],attend:v.attend,fee:v.fee})));
+      out={ok:true,courtFee:220,classes:Object.values(m).sort((a,c)=>a.time.localeCompare(c.time))}}
+    else if(b.action==='admin_attend'){const k=b.courseId+'|'+(b.orderId||'W:'+b.name);if(b.remove)delete att[k];else att[k]={attend:b.attend,fee:b.attend==='請假'?false:!!b.fee};out={ok:true}}
+    return{json:async()=>out}};
+  $('#pw').placeholder='示範模式密碼：demo';
+}
+
+if(KEY){loadOrders().then(()=>{$('#app').hidden=false}).catch(err=>logout(err.message))}else $('#login').hidden=false;
+</script>
+</body>
+</html>
