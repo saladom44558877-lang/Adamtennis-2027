@@ -111,7 +111,9 @@ dialog h2{margin:0 0 4px;font-size:20px}
 .ok-mark{width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on);font-size:30px;line-height:56px;text-align:center;margin:4px auto 8px;font-weight:700}
 .oid{background:var(--bg);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;font-size:14px}.oid b{font-variant-numeric:tabular-nums}
 .dlist{list-style:none;padding:0;margin:10px 0}.dlist li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
-.tot{font-weight:700;margin:8px 0}.pay{background:var(--okbg);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.tot{font-weight:700;margin:8px 0}.flist{list-style:none;padding:0;margin:8px 0}.flist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.dupnote{background:var(--badbg);color:var(--bad);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
+.pay{background:var(--okbg);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
 .pr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.pr span{color:var(--mute);width:3em}.pr b{flex:1;font-size:16px;font-variant-numeric:tabular-nums}
 .btn.sm{padding:3px 10px;font-size:13px}.pay ol{margin:8px 0 0;padding-left:20px}
 .next{background:var(--okbg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}.next ol{margin:4px 0 0;padding-left:20px}
@@ -169,12 +171,13 @@ function cart(){const[a,t]=total();
   show(`<h2>購物車（${a.length} 堂）</h2><ul style="list-style:none;padding:0">${a.map(s=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b><br><span class="note">${esc(s.type)}・${esc(s.court)}・NT$${price(s)}</span></span><button class="btn" data-rm="${esc(s.id)}" aria-label="移除 ${fmt(s.date)} ${s.time}">移除</button></li>`).join('')}</ul>
   <p>學費小計 NT$${sub.toLocaleString()}${a.length>=10?`<br>95 折後 NT$${t.toLocaleString()}`:`<br><span class="note">再 ${10-a.length} 堂打 95 折</span>`}<br><span class="note">場地費另計</span></p>
   <div class="row"><button class="btn" data-close>繼續選課</button><button class="main" id="checkout">填資料報名</button></div>`)}
+let dupPaid=new Set(), formVals={};
 function form(){const[a,t]=total();
-  show(`<h2>確認報名</h2><ul>${a.map(s=>`<li>${fmt(s.date)} ${s.time} ${esc(s.type)}・${esc(s.court)}</li>`).join('')}</ul><b>學費 NT$${t.toLocaleString()}</b><div class="note">場地費另計；繳費後才保留名額。</div>
-  <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off">
-  <div class="row"><button type="button" class="btn" data-cart>返回購物車</button><button class="main" id="send">送出報名</button></div></form>`)}
+  show(`<h2>確認報名</h2>${dupPaid.size?'<p class="dupnote">標示的課你之前已經報名並繳費了。不需要的話請按「移除」；如果要再報一次（例如幫家人報名），直接按「確認送出」。</p>':''}<ul class="flist">${a.map(s=>`<li><span>${fmt(s.date)} ${s.time} ${esc(s.type)}・${esc(s.court)}${dupPaid.has(s.id)?'<br><span class="st bad">你已報名並繳費</span>':''}</span>${dupPaid.has(s.id)?`<button type="button" class="btn sm" data-rmf="${esc(s.id)}">移除</button>`:''}</li>`).join('')}</ul><b>學費 NT$${t.toLocaleString()}</b><div class="note">場地費另計；繳費後才保留名額。</div>
+  <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off" value="${esc(formVals.nm||'')}"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off" value="${esc(formVals.ph||'')}">
+  <div class="row"><button type="button" class="btn" data-cart>返回購物車</button><button class="main" id="send">${dupPaid.size?'確認送出':'送出報名'}</button></div></form>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){week--;sel=0;render()}else if(b.id==='next'){week++;sel=0;render()}
+  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(d.rmf){formVals={nm:$('#nm').value,ph:$('#ph').value};picked.delete(d.rmf);dupPaid.delete(d.rmf);render();if(picked.size)form();else{dupPaid.clear();dlg.close()}}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){week--;sel=0;render()}else if(b.id==='next'){week++;sel=0;render()}
   else if(b.id==='now'){week=0;sel=(today.getDay()+6)%7;render()}
   else if(d.f){filter=d.f;render()}else if(d.d){sel=+d.d;render();}
   else if(d.id)detail(slots.find(s=>s.id===d.id));
@@ -205,6 +208,9 @@ if(DEMO){
       out=k.length<4?{ok:false,error:'請輸入完整的手機或 LINE ID'}:{ok:true,orders:[...(k==='0912345678'?[sample({status:'已繳費✅'}),sample({orderId:'demo0002',date:iso(add(mon,14)),time:'20:00',status:'待確認'}),sample({orderId:'demo0003',date:iso(add(mon,8)),time:'06:30',type:'一對一',court:'5 號場',fee:1000,status:'已取消'})]:[]),...mine.filter(o=>o.k===k)],bank:{name:'示範銀行（000）',acct:'0000-0000-0000'}};
     }else{
       const k=String(body.contact).replace(/[\s-]/g,''),ch=body.ids.map(id=>demoSlots.find(x=>x.id===id)).filter(Boolean);
+      const paidMine=mine.filter(o=>o.k===k&&o.status==='已繳費✅').map(o=>o.id).concat(k==='0912345678'?[demoSlots.find(x=>!x.off&&x.paid<x.cap&&new Date(x.date+'T'+x.time+':00+08:00')>new Date()).id]:[]);
+      const pd=body.ids.filter(id=>paidMine.includes(id));
+      if(pd.length&&!body.confirmDup){await 0;return{json:async()=>({ok:false,paidDup:pd,error:'有課程你已經報名並繳費了'})}}
       const rate=ch.length>=10?.95:1;
       ch.forEach(c=>mine.push({k,orderId:'demo'+(1000+mine.length),date:c.date,time:c.time,type:c.type,court:c.court,off:c.off,fee:Math.round(c.price*rate),status:'待確認'}));
       out={ok:true,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'},orderId:'ORD-'+iso(today).replace(/-/g,'')+'-'+(1000+mine.length),total:ch.reduce((t,c)=>t+Math.round(c.price*rate),0),duplicates:[]};
@@ -219,7 +225,6 @@ function done(r,chosen,who,contact){
   ${r.orderId?`<div class="oid">訂單編號<b>${esc(r.orderId)}</b></div>`:''}
   <ul class="dlist">${chosen.map(s=>`<li><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b>　${esc(s.type)}・${esc(s.court)}</li>`).join('')}</ul>
   <p class="tot">共 ${chosen.length} 堂・學費 NT$${Number(r.total).toLocaleString()}<span class="note">（場地費另計）</span></p>
-  ${r.duplicates&&r.duplicates.length?'<p class="note" style="color:var(--bad)">提醒：其中有課程你之前可能報過，教練會再確認。</p>':''}
   ${r.bank?`<div class="pay"><b>請轉帳繳費</b>
     <div class="pr"><span>金額</span><b>NT$${Number(r.total).toLocaleString()}</b><button class="btn sm" data-cp="${Number(r.total)}">複製</button></div>
     <div class="pr"><span>銀行</span><b>${esc(r.bank.name)}</b></div>
@@ -268,8 +273,9 @@ document.addEventListener('submit',async e=>{e.preventDefault();
   try{
     // 傳字串（text/plain），Apps Script 才收得到跨網域的 POST
     const chosen=slots.filter(s=>picked.has(s.id)).sort((a,b)=>(a.iso+a.time).localeCompare(b.iso+b.time)), who=$('#nm').value.trim(), contact=$('#ph').value.trim();
-    const r=await (await fetch(API,{method:'POST',body:JSON.stringify({name:who,contact,ids:[...picked]})})).json();
-    if(r.ok){picked.clear();done(r,chosen,who,contact)}
+    const r=await (await fetch(API,{method:'POST',body:JSON.stringify({name:who,contact,ids:[...picked],confirmDup:[...picked].some(id=>dupPaid.has(id))})})).json();
+    if(r.paidDup){dupPaid=new Set(r.paidDup);formVals={nm:who,ph:contact};form();return}
+    if(r.ok){picked.clear();dupPaid.clear();formVals={};done(r,chosen,who,contact)}
     else note('沒有送出',esc(r.error));
     load(false);
   }catch(err){note('無法確認是否送出','網路連線中斷。請先向教練確認，避免重複報名。')}
