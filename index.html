@@ -226,7 +226,7 @@ function done(r,chosen,who,contact){
   <ul class="dlist">${chosen.map(s=>`<li><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b>　${esc(s.type)}・${esc(s.court)}</li>`).join('')}</ul>
   <p class="tot">共 ${chosen.length} 堂・學費 NT$${Number(r.total).toLocaleString()}<span class="note">（場地費另計）</span></p>
   ${r.bank?`<div class="pay"><b>請轉帳繳費</b>
-    <div class="pr"><span>金額</span><b>NT$${Number(r.total).toLocaleString()}</b><button class="btn sm" data-cp="${Number(r.total)}">複製</button></div>
+    <div class="pr"><span>金額</span><b>NT$${Number(r.total).toLocaleString()}</b></div>
     <div class="pr"><span>銀行</span><b>${esc(r.bank.name)}</b></div>
     <div class="pr"><span>帳號</span><b>${esc(r.bank.acct)}</b><button class="btn sm" data-cp="${esc(String(r.bank.acct).replace(/-/g,''))}">複製</button></div>
     <ol><li>轉帳後請截圖，用 LINE 傳給教練，並告知<b>帳號末三碼</b>和<b>訂單編號</b></li><li>教練確認收款後才會保留名額</li></ol></div>`
