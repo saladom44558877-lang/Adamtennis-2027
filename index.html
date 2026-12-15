@@ -111,7 +111,13 @@ dialog h2{margin:0 0 4px;font-size:20px}
 .ok-mark{width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on);font-size:30px;line-height:56px;text-align:center;margin:4px auto 8px;font-weight:700}
 .oid{background:var(--bg);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;font-size:14px}.oid b{font-variant-numeric:tabular-nums}
 .dlist{list-style:none;padding:0;margin:10px 0}.dlist li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
-.tot{font-weight:700;margin:8px 0}.flist{list-style:none;padding:0;margin:8px 0}.flist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tot{font-weight:700;margin:8px 0}.ocard .st.pd{background:#e2f0e3;color:#2f6a3a}.ocard .st.wt{background:#fbedc8;color:#8a5a00}.ocard .st.cx{background:var(--badbg);color:var(--bad)}
+.olines small{color:var(--mute)}.olines .r{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.ocard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--card)}
+.ohead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.ohead b{color:var(--ink);font-variant-numeric:tabular-nums}
+.olines{list-style:none;padding:0;margin:6px 0}.olines li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.olines .r{white-space:nowrap;text-align:right}.ofoot{font-weight:700;font-size:14px}.ofoot .due{color:var(--bad)}
+.flist{list-style:none;padding:0;margin:8px 0}.flist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .dupnote{background:var(--badbg);color:var(--bad);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
 .pay{background:var(--okbg);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
 .pr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.pr span{color:var(--mute);width:3em}.pr b{flex:1;font-size:16px;font-variant-numeric:tabular-nums}
@@ -251,6 +257,19 @@ function tab(){const c=location.hash==='#coach';
   $('#t-coach').toggleAttribute('aria-current',c);$('#t-schedule').toggleAttribute('aria-current',!c);
   $(c?'#t-coach':'#t-schedule').setAttribute('aria-current','page')}
 addEventListener('hashchange',tab);
+function orderCards(lines){
+  const by={};lines.forEach(l=>(by[l.orderId]=by[l.orderId]||[]).push(l));
+  const md=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${m}/${d}（${W[(new Date(y,m-1,d).getDay()+6)%7]}）`};
+  const cls=s=>s==='已繳費✅'?'pd':s==='待確認'||s==='部分已繳費'?'wt':'cx';
+  return Object.entries(by).sort((a,b)=>b[0].localeCompare(a[0])).map(([id,ls])=>{
+    ls.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    const st=[...new Set(ls.map(l=>l.status))], one=st.length===1?st[0]:st.includes('已繳費✅')&&st.includes('待確認')?'部分已繳費':'';
+    const live=ls.filter(l=>l.status!=='已取消'&&l.status!=='已退費'), due=ls.filter(l=>l.status==='待確認');
+    const sum=a=>a.reduce((t,l)=>t+Number(l.fee),0).toLocaleString();
+    return`<div class="ocard"><div class="ohead"><span>訂單 <b>${esc(id)}</b></span>${one?`<span class="st ${cls(one)}">${esc(one==='已繳費✅'?'已繳費':one)}</span>`:''}</div>
+      <ul class="olines">${ls.map(l=>`<li><span><b>${md(l.date)} ${esc(l.time)}</b>${l.off?' <span class="st cx">停課</span>':''}<br><small>${esc(l.type)}・${esc(l.court)}</small></span><span class="r">NT$${Number(l.fee).toLocaleString()}${st.length>1?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}</span></li>`).join('')}</ul>
+      <div class="ofoot">共 ${live.length} 堂・合計 NT$${sum(live)}${due.length&&due.length<live.length?`<span class="due">・待繳 NT$${sum(due)}</span>`:''}</div></div>`}).join('');
+}
 function lookupForm(){
   show(`<h2>查詢訂單</h2><form id="q"><label for="qc">報名時填的手機或 LINE ID</label><input id="qc" required autocomplete="off">
   <div class="row"><button type="button" class="btn" data-close>關閉</button><button class="main" id="qb">查詢</button></div></form><div id="res" role="status"></div>`)}
@@ -260,9 +279,7 @@ async function lookup(){
     const r=await (await fetch(API,{method:'POST',body:JSON.stringify({action:'lookup',contact:q})})).json();
     if(!r.ok)out.innerHTML=`<p>${esc(r.error)}</p>`;
     else if(!r.orders.length)out.innerHTML='<p>查不到報名紀錄。請確認和報名時填的一樣。</p>';
-    else out.innerHTML=(r.bank?`<div class="pay"><b>待繳費的課請轉帳到</b><div class="pr"><span>銀行</span><b>${esc(r.bank.name)}</b></div><div class="pr"><span>帳號</span><b>${esc(r.bank.acct)}</b><button class="btn sm" data-cp="${esc(String(r.bank.acct).replace(/-/g,''))}">複製</button></div></div>`:'')+r.orders.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(o=>{
-      const paid=o.status==='已繳費✅', bad=o.off||o.status==='已取消';
-      return`<p><b>${esc(o.date)} ${esc(o.time)}</b>　${esc(o.type)} ${esc(o.court)}<br><span class="st ${bad?'bad':paid?'ok':''}">${esc(o.status)}</span>${o.off?' <span class="st bad">停課</span>':''}　NT$${Number(o.fee)}<br><span class="note">訂單 ${esc(o.orderId)}</span></p>`}).join('');
+    else out.innerHTML=(r.bank?`<div class="pay"><b>待繳費的課請轉帳到</b><div class="pr"><span>銀行</span><b>${esc(r.bank.name)}</b></div><div class="pr"><span>帳號</span><b>${esc(r.bank.acct)}</b><button class="btn sm" data-cp="${esc(String(r.bank.acct).replace(/-/g,''))}">複製</button></div></div>`:'')+orderCards(r.orders);
   }catch(err){out.innerHTML='<p>查詢失敗，請稍後再試。</p>'}
   b.disabled=false;
 }
