@@ -115,12 +115,13 @@ const md=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${String(m).padSta
 const wd=iso=>{const[y,m,d]=iso.split('-').map(Number);return W[new Date(y,m-1,d).getDay()]};
 const md2=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${m}/${d}(${wd(iso)})`};
 const base=t=>String(t).startsWith('一對一')?'一對一':String(t).startsWith('一對二')?'一對二':String(t).startsWith('匹克球')?'匹克球':'小班';
+const bn=b=>b==='小班'?'團體班':b;   // 顯示用：小班一律顯示成團體班
 const MODEPRICE={'一對一':1000,'一對二':1200};
 const pend=l=>(l.req==='一對一'||l.req==='一對二')&&l.status!=='已取消'&&l.status!=='已退費';
 const isPk=t=>base(t)==='匹克球';
 const level=t=>{const p=String(t).split('-');return p.length>1?p.slice(1).join('-'):''};
 const lvShort=t=>level(t).replace(/班$/,'');
-const label=t=>base(t)+(lvShort(t)?'・'+lvShort(t):'');
+const label=t=>bn(base(t))+(lvShort(t)?'・'+lvShort(t):'');
 const money=n=>'NT$ '+Number(n).toLocaleString();
 const court=c=>{const m=String(c).match(/(\d+)\s*號場/);return m?`第${m[1]}面`:String(c)};
 const todayISO=(k=0)=>new Date(Date.now()+k*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
@@ -131,7 +132,7 @@ try{KEY=sessionStorage.getItem('adminKey')||''}catch(e){}
 function bill(o){
   const ls=o.lines.filter(l=>l.status==='待確認').sort(   // 只列還沒繳費的課
     (a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  const levels=[...new Set(ls.map(l=>level(l.type)).filter(Boolean))].join('、')||base(ls[0]?.type||'');
+  const levels=[...new Set(ls.map(l=>level(l.type)).filter(Boolean))].join('、')||bn(base(ls[0]?.type||''));
   const cnt={};ls.forEach(l=>{const b=base(l.type);cnt[b]=(cnt[b]||0)+1});
   const full=ls.reduce((t,l)=>t+(l.list||l.fee),0), total=ls.reduce((t,l)=>t+l.fee,0);
   return `哈囉！！${o.name}，很高興收到您的訂單，訂單明細如下，再麻煩您依照下列方式轉帳！
@@ -143,7 +144,7 @@ ${ls.length&&ls.every(l=>isPk(l.type))?'🏓 匹克球體驗繳費單':'🎾 網
 
 【課程資訊】
 班別：${levels}
-堂數：${Object.entries(cnt).map(([b,n])=>`${b} ${n} 堂`).join('、')}
+堂數：${Object.entries(cnt).map(([b,n])=>`${bn(b)} ${n} 堂`).join('、')}
 （共 ${ls.length} 堂）
 
 【時段】
@@ -225,7 +226,7 @@ function renderOrders(){
     ${st!=='已取消'?`<button class="btn" data-cancel="${esc(o.orderId)}">取消訂單</button>`:''}</div></div>`}).join(''):'<p class="empty">沒有符合的訂單</p>';
 }
 function modeHTML(o,l){
-  if(/還原/.test(l.req||''))return` <span class="st">${esc(l.req.slice(0,3))}已取消，那堂已改回小班</span>`;
+  if(/還原/.test(l.req||''))return` <span class="st">${esc(l.req.slice(0,3))}已取消，那堂已改回團體班</span>`;
   if(/✅/.test(l.req||''))return` <span class="st s-ok">已改${esc(l.req.slice(0,3))}</span>`;
   if(/婉拒/.test(l.req||''))return' <span class="st">已婉拒，維持團體班</span>';
   if(!pend(l))return'';
@@ -242,7 +243,7 @@ async function setMode(b){const d=b.dataset;
   catch(e){toast(e.message);b.disabled=false}}
 async function setPay(id,to,btn){btn.disabled=true;btn.textContent='更新中…';
   try{const r=await api({action:'admin_pay',orderId:id,status:to});
-    toast((r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`)+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回小班`:''));
+    toast((r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`)+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回團體班`:''));
     await loadOrders()}catch(e){toast(e.message);renderOrders()}}
 function showBill(o){
   if(!o.lines.some(l=>l.status==='待確認')){$('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2><p>這張訂單沒有待繳費的課，不需要繳費單。</p><div class="row"><button class="main" data-close>好</button></div>`;$('#dlg').showModal();return}
@@ -290,7 +291,7 @@ async function saveEdit(btn){
     btn.dataset.armed=1;btn.textContent='確定，換課';$('#econfirm').scrollIntoView({block:'nearest'});return}
   btn.disabled=true;btn.textContent='換課中…';
   try{const r=await api({action:'admin_swap',orderId:editing.orderId,moves:moves.map(m=>({row:m.row,from:m.orig,to:m.courseId}))});
-    $('#dlg').close();toast((r.over&&r.over.length?`已換課，但這些課已超過人數上限：${r.over.join('、')}`:'已換課，報名工作表已同步')+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回小班`:''));await loadOrders()}
+    $('#dlg').close();toast((r.over&&r.over.length?`已換課，但這些課已超過人數上限：${r.over.join('、')}`:'已換課，報名工作表已同步')+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回團體班`:''));await loadOrders()}
   catch(err){$('#eerr').textContent=err.message;btn.disabled=false;disarm()}}
 
 // ---------- 每日登記（出席、請假、場地費）----------
@@ -393,11 +394,11 @@ if(/[?&]demo\b/.test(location.search)){
       b.moves.forEach(m=>{const l=x.lines.find(y=>y.row===m.row),s=demoSlots.find(z=>z.id===m.to);
         Object.assign(l,{courseId:s.id,date:s.date,time:s.time,end:String(+s.time.slice(0,2)+1).padStart(2,'0')+s.time.slice(2),type:s.type,court:s.court})});out={ok:true,over:[]}}
     else if(b.action==='admin_mode'){const x=data.find(y=>y.orderId===b.orderId),l=x.lines.find(y=>y.row===b.row);
-      if(b.decision==='decline'){l.req+='（婉拒，維持小班）';out={ok:true}}
+      if(b.decision==='decline'){l.req+='（婉拒，維持團體班）';out={ok:true}}
       else if(l.others.length)out={ok:false,error:'這堂還有其他學生：'+l.others.join('、')};
       else{const m=l.req,f=Math.round(MODEPRICE[m]*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;Object.assign(l,{type:m,fee:f,list:MODEPRICE[m],req:m+'✅（原 小班-初階班／4）'});
         const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:m,cap:1});out={ok:true,fee:f,diff}}}
-    else if(b.action==='admin_pay'){const rv=[];data.find(x=>x.orderId===b.orderId).lines.forEach(l=>{l.status=b.status;if(b.status==='已取消'&&/✅/.test(l.req||'')){l.req=l.req.slice(0,3)+'（已還原小班）';const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:'小班-初階班',cap:4});rv.push(md2(l.date)+' '+l.time)}});out={ok:true,updated:1,over:[],reverted:rv}}
+    else if(b.action==='admin_pay'){const rv=[];data.find(x=>x.orderId===b.orderId).lines.forEach(l=>{l.status=b.status;if(b.status==='已取消'&&/✅/.test(l.req||'')){l.req=l.req.slice(0,3)+'（已還原團體班）';const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:'小班-初階班',cap:4});rv.push(md2(l.date)+' '+l.time)}});out={ok:true,updated:1,over:[],reverted:rv}}
     else if(b.action==='admin_day'){const m={};data.forEach(x=>x.lines.forEach(l=>{if(l.date!==b.date||l.status==='已取消')return;const k=l.time+l.court;
       const a=att[l.courseId+'|'+x.orderId]||{};
       (m[k]=m[k]||{id:l.courseId,date:l.date,time:l.time,end:l.end,type:l.type,court:l.court,cap:base(l.type)==='一對一'?1:4,off:false,students:[]}).students.push({name:x.name,contact:x.contact,status:l.status,orderId:x.orderId,attend:a.attend||'',fee:!!a.fee})}));
