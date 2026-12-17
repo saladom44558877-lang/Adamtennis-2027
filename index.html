@@ -147,6 +147,20 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 .mc.one{border-left-color:var(--ink)}.mc.pk{border-left-color:#1b8a8f}
 .mc.off{opacity:.45}
 .mc.picked{background:var(--accent);color:var(--on)}.mc.picked i{color:var(--on)}.mc.pk.picked{background:#1b8a8f}
+.hol{display:block;font-style:normal;font-size:11px;color:#6a3d9a;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day.isHol b{color:#6a3d9a}
+.mday .hol{display:inline;margin-left:2px}
+.mday.isHol .mn{color:#6a3d9a}
+.day.isHol{background:#ece3f6;border-radius:10px}
+.day.isHol .hol{color:#6a3d9a}
+.holcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:140px;border-radius:10px;color:#6a3d9a;text-align:center;padding:10px 4px;
+ background:repeating-linear-gradient(135deg,#ece3f6 0 8px,#f5f0fa 8px 16px);border:1px solid #d9c6ee}
+.holcard b{font-size:18px;letter-spacing:.1em}
+.holcard span{font-size:13px;font-weight:600}
+.mday.isHol{background:repeating-linear-gradient(135deg,#ece3f6 0 8px,#f5f0fa 8px 16px);border-color:#d9c6ee}
+.mhol{color:#6a3d9a;font-size:12px;font-weight:600;line-height:1.35;padding:0 4px}
+.mhol b{display:block;font-size:15px;letter-spacing:.08em}
+.holnote{margin:6px 0 0;color:#6a3d9a;font-size:14px}
 .legend{font-size:12px;color:var(--mute);margin:10px 0 0}
 .k{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin:0 3px 0 6px;vertical-align:-1px}.k.one{background:var(--ink)}.k.pk{background:#1b8a8f}.k.sm{margin-left:0}
 .dh{display:none}.sh{display:none}
@@ -164,6 +178,8 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
   .empty{font-size:11px;padding:8px 0}
   .mgrid{gap:3px}.mday{min-height:64px;padding:2px;border-radius:7px;gap:2px}
   .mn{font-size:12px;padding:1px 3px}
+  .mhol{font-size:9.5px;padding:0 2px;word-break:break-all}.mhol b{font-size:12px}
+  .holcard{min-height:110px;padding:8px 2px}.holcard b{font-size:13px;letter-spacing:0;writing-mode:vertical-rl}.holcard span{font-size:10px;word-break:break-all}.day .hol{font-size:9.5px}
   .mc{font-size:10.5px;padding:2px 1px;justify-content:center;border-left-width:2px;border-radius:4px}.mc i{display:none}
 }
 </style>
@@ -222,6 +238,13 @@ const state=s=>{const at=new Date(s.iso+'T'+s.time+':00+08:00');
 let week=0, filter='全部', picked=new Set(), sel=(today.getDay()+6)%7;
 const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`, price=s=>s.price||(String(s.type).startsWith('一對一')?1000:String(s.type).startsWith('匹克球')?500:550);
 const isPk=s=>String(s.type).startsWith('匹克球');
+// 國定假日（依人事總處 116 年辦公日曆表）：日期:顯示名稱，要增減直接改這裡
+const HOL={'2026-12-25':'行憲紀念','2027-01-01':'元旦','2027-02-04':'小年夜','2027-02-05':'除夕','2027-02-06':'初一','2027-02-07':'初二','2027-02-08':'初三','2027-02-09':'春節補假','2027-02-10':'春節補假',
+'2027-02-28':'228','2027-03-01':'228補假','2027-04-04':'兒童節','2027-04-05':'清明節','2027-04-06':'兒童節補假','2027-04-30':'勞動節補假','2027-05-01':'勞動節',
+'2027-06-09':'端午節','2027-09-15':'中秋節','2027-09-28':'教師節','2027-10-10':'國慶日','2027-10-11':'國慶補假','2027-10-25':'光復節',
+'2027-12-24':'行憲補假','2027-12-25':'行憲紀念','2027-12-31':'元旦補假'};
+const hol=d=>HOL[`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`]||'';
+const holTag=d=>{const h=hol(d);return h?`<em class="hol">${h}</em>`:''};
 let view='week',mo=0;const m0=new Date(today.getFullYear(),today.getMonth(),1);
 const fbar=()=>{$('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('')};
 function month(){
@@ -234,7 +257,7 @@ function month(){
   let g='';
   for(let k=0;k<n;k++){const d=add(start,k),inM=d.getMonth()===first.getMonth(),wk=weekOf(d),isT=+d===+today;
     const list=inM?slots.filter(s=>+s.date===+d&&(filter==='全部'||String(s.type).startsWith(filter))):[];
-    g+=`<div class="mday ${inM?'':'out'} ${isT?'today':''} ${d<today?'past':''}">${inM?`<button class="mn" data-wk="${wk}" data-dd="${(d.getDay()+6)%7}" ${wk<0||wk>maxWeek?'disabled':''} aria-label="看 ${fmt(d)} 這一週">${d.getDate()}</button>`:''}${list.map(s=>{const[t,c,open]=state(s),ty=String(s.type),kind=isPk(s)?'pk':ty.startsWith('一對一')?'one':'sm';
+    g+=`<div class="mday ${inM&&hol(d)?'isHol':''} ${inM?'':'out'} ${isT?'today':''} ${d<today?'past':''}">${inM?`<button class="mn" data-wk="${wk}" data-dd="${(d.getDay()+6)%7}" ${wk<0||wk>maxWeek?'disabled':''} aria-label="看 ${fmt(d)} 這一週">${d.getDate()}</button>${hol(d)?`<div class="mhol"><b>放假</b>${hol(d)}</div>`:''}`:''}${list.map(s=>{const[t,c,open]=state(s),ty=String(s.type),kind=isPk(s)?'pk':ty.startsWith('一對一')?'one':'sm';
       return`<button class="mc ${kind} ${open?'':'off'} ${picked.has(s.id)?'picked':''}" data-id="${s.id}" aria-label="${fmt(d)} ${s.time} ${esc(ty)} ${picked.has(s.id)?'已選':t}"><span>${s.time}</span><i>${esc(ty.split('-')[0])}</i></button>`}).join('')}</div>`}
   $('#days').innerHTML=[...W].map(w=>`<div class="day">${w}</div>`).join('');
   $('#grid').className='grid mgrid';$('#grid').innerHTML=g;
@@ -251,9 +274,9 @@ function render(){
   let days='',grid='';
   for(let i=0;i<7;i++){
     const d=add(start,i), list=slots.filter(s=>+s.date===+d&&(filter==='全部'||String(s.type).startsWith(filter)));
-    days+=`<div class="day ${+d===+today?'today':''}">${W[i]}<b>${d.getDate()}</b>${list.length?list.length+' 堂':'·'}</div>`;
+    days+=`<div class="day ${+d===+today?'today':''} ${hol(d)?'isHol':''}">${W[i]}<b>${d.getDate()}</b>${hol(d)?holTag(d):list.length?list.length+' 堂':'·'}</div>`;
     grid+=`<div class="col ${i===sel?'sel':''} ${+d===+today?'today':''}" id="col${i}"><div class="dh">${fmt(d)}（${W[i]}）${+d===+today?'・今天':''}</div>${list.map(s=>{const[t,c,open]=state(s);
-      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}"><small>${esc(s.type).replace('-','<br>')}</small><span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ 已選':t}</span></button>`}).join('')||'<p class="empty">沒有課</p>'}</div>`;
+      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}"><small>${esc(s.type).replace('-','<br>')}</small><span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ 已選':t}</span></button>`}).join('')||(hol(d)?`<div class="holcard"><b>放假</b><span>${hol(d)}</span></div>`:'<p class="empty">沒有課</p>')}</div>`;
   }
   $('#days').innerHTML=days;$('#grid').innerHTML=grid;dock();
 }
@@ -263,7 +286,7 @@ function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.leng
   $('#sum').textContent=`已選 ${a.length} 堂・學費 NT$${t.toLocaleString()}（場地費另計）${ten>=10?'・網球課已打 95 折':ten?`・網球課再 ${10-ten} 堂打 95 折`:''}`}
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
 function detail(s){const[t,c,open]=state(s);
-  show(`<h2>${esc(s.type)}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div>
+  show(`<h2>${esc(s.type)}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）</p>`:''}
   <div class="facts"><div><span>時長</span><b>${s.min}</b><span>分鐘</span></div><div><span>學費</span><b>${price(s)}</b><span>NT$</span></div><div><span>剩餘名額</span><b>${open?s.cap-s.paid:0}</b><span>位</span></div></div>
   <span class="st ${c}">${t}</span>
   <p class="note">場地費 NT$220 由出席者均分。雨天停課退費；事前請假只能改期、不退費，該堂不收場地費。</p>
