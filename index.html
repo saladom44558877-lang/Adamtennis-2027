@@ -224,7 +224,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 .cls.picked .dd{border-color:var(--on);color:var(--on);background:transparent}
 .any{font-size:11px;color:var(--accent);font-weight:600;margin-top:3px;white-space:nowrap}
 .cls.off .any{display:none}
-.modes{margin:10px 0 8px}.mh{margin:0 0 6px;font-size:14px}
+.modes{margin:12px 0 4px}.mh{margin:0 0 6px;font-size:14px}
 .mseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .mseg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 .mseg button small{font-size:11.5px;color:var(--mute)}
@@ -367,9 +367,10 @@ function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.leng
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
 function detail(s){const[t,c,open]=state(s);
   show(`<h2>${esc(tn(s.type)).replace('-','・')}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div><p class="vn">📍 ${venue(s).name}　<a href="${venue(s).map}" target="_blank" rel="noopener">地圖</a></p>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）</p>`:''}
+  ${canMode(s)?`<div class="modes"><p class="mh">尚無人報名，可預約任意課程</p><div class="mseg" role="group" aria-label="上課方式">${[['','團體班','NT$550'],['一對一','一對一','NT$1,000'],['一對二','一對二','兩人共 NT$1,200']].map(([v,n,p])=>`<button type="button" data-pm="${v}" data-sid="${s.id}" aria-pressed="${(pmode[s.id]||'')===v}"><b>${n}</b><small>${p}</small></button>`).join('')}</div><p class="note" style="margin:6px 0 0">選一對一或一對二，送出後由教練確認；確認前別人仍可報名這堂，若有其他同學先報名就維持團體班。</p></div>`:''}
   ${s.booked?'':`<div class="facts"><div><span>時長</span><b>${s.min}</b><span>分鐘</span></div><div><span>學費</span><b id="fprice">${pprice(s).toLocaleString()}</b><span>NT$</span></div><div><span>剩餘名額</span><b>${open?s.cap-s.paid:0}</b><span>位</span></div></div>`}
-  ${canMode(s)?`<div class="modes"><p class="mh">尚無人報名，可預約任意課程</p><div class="mseg" role="group" aria-label="上課方式">${[['','團體班','NT$550'],['一對一','一對一','NT$1,000'],['一對二','一對二','兩人共 NT$1,200']].map(([v,n,p])=>`<button type="button" data-pm="${v}" data-sid="${s.id}" aria-pressed="${(pmode[s.id]||'')===v}"><b>${n}</b><small>${p}</small></button>`).join('')}</div><p class="note" style="margin:6px 0 0">選一對一或一對二，送出後由教練確認；確認前別人仍可報名這堂，若有其他同學先報名就維持團體班。</p></div>`:''}<span class="st ${c}">${t}</span>${s.req?`<p class="holnote bk">有同學申請把這堂改成${esc(s.req)}，教練確認中。你一樣可以報名，訂單會先保留；如果教練同意改成${esc(s.req)}，會再跟你聯絡換課或退費。</p>`:''}${s.booked?'<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。</p>':''}
-  <p class="note">場地費 NT$220 由出席者均分。雨天停課退費；事前請假只能改期、不退費，該堂不收場地費。</p>
+  <span class="st ${c}">${t}</span>${s.req?`<p class="holnote bk">有同學申請把這堂改成${esc(s.req)}，教練確認中。你一樣可以報名，訂單會先保留；如果教練同意改成${esc(s.req)}，會再跟你聯絡換課或退費。</p>`:''}${s.booked?'<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。</p>':''}
+  <p class="note">場地費：一面場 NT$220，由當天出席的同學平分；若另外租借場地，依實際場租計算；排到自由場則免收場地費。<br>雨天停課會退費；事前請假可以改期但不退費，當堂也不收場地費。</p>
   <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-pick="${s.id}" ${open?'':'disabled'}>${picked.has(s.id)?'取消選取':'加入選課'}</button></div>`)}
 function cart(){const[a,t]=total();
   if(!a.length){show('<h2>購物車</h2><p class="note">還沒有選課。回到課程表點一堂課，按「加入選課」。</p><div class="row"><button class="main" data-close>回到課程表</button></div>');return}
