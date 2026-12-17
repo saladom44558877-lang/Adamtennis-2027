@@ -225,7 +225,8 @@ function renderOrders(){
     ${st!=='已取消'?`<button class="btn" data-cancel="${esc(o.orderId)}">取消訂單</button>`:''}</div></div>`}).join(''):'<p class="empty">沒有符合的訂單</p>';
 }
 function modeHTML(o,l){
-  if(/✅$/.test(l.req||''))return` <span class="st s-ok">已改${esc(l.req.slice(0,3))}</span>`;
+  if(/還原/.test(l.req||''))return` <span class="st">${esc(l.req.slice(0,3))}已取消，那堂已改回小班</span>`;
+  if(/✅/.test(l.req||''))return` <span class="st s-ok">已改${esc(l.req.slice(0,3))}</span>`;
   if(/婉拒/.test(l.req||''))return' <span class="st">已婉拒，維持團體班</span>';
   if(!pend(l))return'';
   const others=l.others||[], to=Math.round(MODEPRICE[l.req]*(l.fee<l.list?.95:1));
@@ -241,7 +242,7 @@ async function setMode(b){const d=b.dataset;
   catch(e){toast(e.message);b.disabled=false}}
 async function setPay(id,to,btn){btn.disabled=true;btn.textContent='更新中…';
   try{const r=await api({action:'admin_pay',orderId:id,status:to});
-    toast(r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`);
+    toast((r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`)+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回小班`:''));
     await loadOrders()}catch(e){toast(e.message);renderOrders()}}
 function showBill(o){
   if(!o.lines.some(l=>l.status==='待確認')){$('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2><p>這張訂單沒有待繳費的課，不需要繳費單。</p><div class="row"><button class="main" data-close>好</button></div>`;$('#dlg').showModal();return}
@@ -289,7 +290,7 @@ async function saveEdit(btn){
     btn.dataset.armed=1;btn.textContent='確定，換課';$('#econfirm').scrollIntoView({block:'nearest'});return}
   btn.disabled=true;btn.textContent='換課中…';
   try{const r=await api({action:'admin_swap',orderId:editing.orderId,moves:moves.map(m=>({row:m.row,from:m.orig,to:m.courseId}))});
-    $('#dlg').close();toast(r.over&&r.over.length?`已換課，但這些課已超過人數上限：${r.over.join('、')}`:'已換課，報名工作表已同步');await loadOrders()}
+    $('#dlg').close();toast((r.over&&r.over.length?`已換課，但這些課已超過人數上限：${r.over.join('、')}`:'已換課，報名工作表已同步')+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回小班`:''));await loadOrders()}
   catch(err){$('#eerr').textContent=err.message;btn.disabled=false;disarm()}}
 
 // ---------- 每日登記（出席、請假、場地費）----------
@@ -394,9 +395,9 @@ if(/[?&]demo\b/.test(location.search)){
     else if(b.action==='admin_mode'){const x=data.find(y=>y.orderId===b.orderId),l=x.lines.find(y=>y.row===b.row);
       if(b.decision==='decline'){l.req+='（婉拒，維持小班）';out={ok:true}}
       else if(l.others.length)out={ok:false,error:'這堂還有其他學生：'+l.others.join('、')};
-      else{const m=l.req,f=Math.round(MODEPRICE[m]*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;Object.assign(l,{type:m,fee:f,list:MODEPRICE[m],req:m+'✅'});
+      else{const m=l.req,f=Math.round(MODEPRICE[m]*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;Object.assign(l,{type:m,fee:f,list:MODEPRICE[m],req:m+'✅（原 小班-初階班／4）'});
         const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:m,cap:1});out={ok:true,fee:f,diff}}}
-    else if(b.action==='admin_pay'){data.find(x=>x.orderId===b.orderId).lines.forEach(l=>l.status=b.status);out={ok:true,updated:1,over:[]}}
+    else if(b.action==='admin_pay'){const rv=[];data.find(x=>x.orderId===b.orderId).lines.forEach(l=>{l.status=b.status;if(b.status==='已取消'&&/✅/.test(l.req||'')){l.req=l.req.slice(0,3)+'（已還原小班）';const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:'小班-初階班',cap:4});rv.push(md2(l.date)+' '+l.time)}});out={ok:true,updated:1,over:[],reverted:rv}}
     else if(b.action==='admin_day'){const m={};data.forEach(x=>x.lines.forEach(l=>{if(l.date!==b.date||l.status==='已取消')return;const k=l.time+l.court;
       const a=att[l.courseId+'|'+x.orderId]||{};
       (m[k]=m[k]||{id:l.courseId,date:l.date,time:l.time,end:l.end,type:l.type,court:l.court,cap:base(l.type)==='一對一'?1:4,off:false,students:[]}).students.push({name:x.name,contact:x.contact,status:l.status,orderId:x.orderId,attend:a.attend||'',fee:!!a.fee})}));
