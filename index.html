@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adam網球中正河濱班｜課程預約</title>
+<title>中正河濱網球班｜課程預約</title>
 <style>
 :root{--bg:#f7efe8;--card:#fff;--ink:#2b1d16;--mute:#7a6357;--line:#e8d8cc;--accent:#b5532a;--on:#fff;--ball:#f2e4b0;--ok:#9a3f1c;--okbg:#f6e2d6;--bad:#a8262a;--badbg:#f9dcdc;color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
@@ -23,7 +23,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 #range{font-weight:700;min-width:11em;text-align:center;font-variant-numeric:tabular-nums}
 </style>
 <main>
-<h1>Adam網球中正河濱班</h1>
+<h1>中正河濱網球班</h1>
 <style>
 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:12px 0}
 .tabs a{padding:8px 2px;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent}
@@ -85,7 +85,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
     <ul>
       <li>2 人即開課，最多 4 人滿班</li>
       <li>場地費一面場 NT$220，由當天到課的同學平分</li>
-      <li>如果沒有球拍，教練可以準備球拍</li>
+      <li>教練會準備球拍，不用自己帶</li>
     </ul>
   </div>
   <div class="fee">
@@ -100,7 +100,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
       <li>一對一：NT$1,000／小時</li>
       <li>一對二：每人 NT$600／小時（兩人共 NT$1,200）</li>
       <li>適合已有一定程度的學生，練習對打穩定度和比賽技巧</li>
-      <li>對打班不使用球車，不一定要租場，有半場或空場就能上課，時間地點可以跟教練彈性約</li>
+      <li>對抽不用球車，不一定要租場，有半場或空場就能上課，時間地點可以跟教練約</li>
       <li>球場人多時可能要稍等場地，但一定上滿一小時</li>
     </ul>
   </div>
@@ -169,7 +169,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
   </ul>
 </div>
 </div>
-<p class="sub" id="msg" role="status">課表努力的載入中👻…</p>
+<p class="sub" id="msg" role="status">課表載入中…</p>
 <div class="bar">
   <div class="group"><button class="btn" id="prev" aria-label="上一週">‹</button><span id="range"></span><button class="btn" id="next" aria-label="下一週">›</button><button class="btn" id="now">今天</button></div>
   <div class="group seg" id="vw"><button class="btn" data-v="week" aria-pressed="true">週</button><button class="btn" data-v="month" aria-pressed="false">月</button></div>
@@ -361,7 +361,8 @@ function render(){
   $('#days').innerHTML=days;$('#grid').innerHTML=grid;dock();
 }
 function total(){const a=slots.filter(s=>picked.has(s.id)),ten=a.filter(s=>!isPk(s));const r=ten.length>=10?.95:1;   // 匹克球不算 95 折
-  const t=a.reduce((x,s)=>x+(isPk(s)?price(s):Math.round(price(s)*r)),0);return[a,t,ten.length]}
+  const t=a.reduce((x,s)=>x+(isPk(s)?price(s):Math.round(pprice(s)*r)),0);return[a,t,ten.length]}
+const pprice=s=>pmode[s.id]?MODEP[pmode[s.id]]:price(s);   // 申請一對一／一對二的課，先用申請的價錢計算
 function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.length})`:'';$('#dock').hidden=!a.length;
   $('#sum').textContent=`已選 ${a.length} 堂・學費 NT$${t.toLocaleString()}（場地費另計）${ten>=10?'・網球課已打 95 折':ten?`・網球課再 ${10-ten} 堂打 95 折`:''}`}
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
@@ -373,8 +374,8 @@ function detail(s){const[t,c,open]=state(s);
   <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-pick="${s.id}" ${open?'':'disabled'}>${picked.has(s.id)?'取消選取':'加入選課'}</button></div>`)}
 function cart(){const[a,t]=total();
   if(!a.length){show('<h2>購物車</h2><p class="note">還沒有選課。回到課程表點一堂課，按「加入選課」。</p><div class="row"><button class="main" data-close>回到課程表</button></div>');return}
-  const sub=a.reduce((x,s)=>x+price(s),0);
-  show(`<h2>購物車（${a.length} 堂）</h2><ul style="list-style:none;padding:0">${a.map(s=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b><br><span class="note">${esc(tn(s.type))}・${esc(s.court)}・NT$${price(s)}</span>${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・確認後 NT$${MODEP[pmode[s.id]].toLocaleString()}</span>`:''}</span><button class="btn" data-rm="${esc(s.id)}" aria-label="移除 ${fmt(s.date)} ${s.time}">移除</button></li>`).join('')}</ul>
+  const sub=a.reduce((x,s)=>x+pprice(s),0);
+  show(`<h2>購物車（${a.length} 堂）</h2><ul style="list-style:none;padding:0">${a.map(s=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b><br><span class="note">${esc(tn(s.type))}・${esc(s.court)}・NT$${pprice(s).toLocaleString()}</span>${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・待教練確認</span>`:''}</span><button class="btn" data-rm="${esc(s.id)}" aria-label="移除 ${fmt(s.date)} ${s.time}">移除</button></li>`).join('')}</ul>
   <p>學費小計 NT$${sub.toLocaleString()}${a.length>=10?`<br>95 折後 NT$${t.toLocaleString()}`:`<br><span class="note">再 ${10-a.length} 堂打 95 折</span>`}<br><span class="note">場地費另計</span></p>
   <div class="row"><button class="btn" data-close>繼續選課</button><button class="main" id="checkout">填資料報名</button></div>`)}
 let dupPaid=new Set(), dupNames={}, formVals={}, pmode={};
@@ -383,7 +384,7 @@ const MODEP={'':550,'一對一':1000,'一對二':1200};
 const modesNow=()=>{const m={};Object.entries(pmode).forEach(([id,v])=>{if(v&&picked.has(id))m[id]=v});return m};
 document.addEventListener('change',e=>{if(e.target.classList.contains('mode')){const n=$('#modenote');if(n)n.hidden=!Object.keys(modesNow()).length}});
 function form(){const[a,t]=total();
-  show(`<h2>確認報名</h2>${dupPaid.size?'<p class="dupnote">標示的課你之前已經報名並繳費了。不需要的話請按「移除」；如果要再報一次（例如幫家人報名），直接按「確認送出」。</p>':''}<ul class="flist">${a.map(s=>`<li><span>${fmt(s.date)} ${s.time} ${esc(tn(s.type))}・${esc(s.court)}${dupPaid.has(s.id)?`<br><span class="st bad">你已使用「${esc(dupNames[s.id]||formVals.nm||'')}」的名字報名並繳費</span>`:''}${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・確認後 NT$${MODEP[pmode[s.id]].toLocaleString()}</span>`:''}</span>${dupPaid.has(s.id)?`<button type="button" class="btn sm" data-rmf="${esc(s.id)}">移除</button>`:''}</li>`).join('')}</ul><b>學費 NT$${t.toLocaleString()}</b><div class="note">場地費另計；繳費後才保留名額。</div><p class="modenote" id="modenote" ${a.some(s=>pmode[s.id])?'':'hidden'}>想改一對一或一對二的課，要等教練確認那堂沒有其他同學才能改。確認後教練會通知新的金額，<b>請等教練通知再轉帳</b>。</p>
+  show(`<h2>確認報名</h2>${dupPaid.size?'<p class="dupnote">標示的課你之前已經報名並繳費了。不需要的話請按「移除」；如果要再報一次（例如幫家人報名），直接按「確認送出」。</p>':''}<ul class="flist">${a.map(s=>`<li><span>${fmt(s.date)} ${s.time} ${esc(tn(s.type))}・${esc(s.court)}${dupPaid.has(s.id)?`<br><span class="st bad">你已使用「${esc(dupNames[s.id]||formVals.nm||'')}」的名字報名並繳費</span>`:''}${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}（NT$${MODEP[pmode[s.id]].toLocaleString()}）・待教練確認</span>`:''}</span>${dupPaid.has(s.id)?`<button type="button" class="btn sm" data-rmf="${esc(s.id)}">移除</button>`:''}</li>`).join('')}</ul><b>學費 NT$${t.toLocaleString()}</b><div class="note">場地費另計；繳費後才保留名額。</div><p class="modenote" id="modenote" ${a.some(s=>pmode[s.id])?'':'hidden'}>想改一對一或一對二的課，要等教練確認那堂沒有其他同學才能改。若教練婉拒，該堂改回團體班 NT$550。<b>請等教練通知再轉帳</b>。</p>
   <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off" value="${esc(formVals.nm||'')}"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off" value="${esc(formVals.ph||'')}">
   <div class="row"><button type="button" class="btn" data-cart>返回購物車</button><button class="main" id="send">${dupPaid.size?'確認送出':'送出報名'}</button></div></form>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -426,8 +427,8 @@ if(DEMO){
       const pd=body.ids.filter(id=>paidMine.includes(id));
       if(pd.length&&!body.confirmDup){await 0;return{json:async()=>({ok:false,paidDup:pd,paidNames:Object.fromEntries(pd.map(id=>[id,'王小明'])),error:'有課程你已經報名並繳費了'})}}
       const rate=ch.length>=10?.95:1;
-      const md=Object.fromEntries(Object.entries(body.modes||{}).filter(([id])=>{const x=demoSlots.find(s=>s.id===id);return x&&!x.taken&&!x.req}));ch.forEach(c=>mine.push({k,orderId:'demo'+(1000+mine.length),date:c.date,time:c.time,type:c.type,court:c.court,off:c.off,fee:Math.round(c.price*rate),status:'待確認',req:isGrp(c.type)&&md[c.id]||''}));
-      out={ok:true,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'},orderId:'ORD-'+iso(today).replace(/-/g,'')+'-'+(1000+mine.length),total:ch.reduce((t,c)=>t+Math.round(c.price*rate),0),duplicates:[],requested:Object.keys(md).length};
+      const md=Object.fromEntries(Object.entries(body.modes||{}).filter(([id])=>{const x=demoSlots.find(s=>s.id===id);return x&&!x.taken&&!x.req}));ch.forEach(c=>mine.push({k,orderId:'demo'+(1000+mine.length),date:c.date,time:c.time,type:c.type,court:c.court,off:c.off,fee:Math.round((md[c.id]?MODEP[md[c.id]]:c.price)*rate),status:'待確認',req:isGrp(c.type)&&md[c.id]||''}));
+      out={ok:true,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'},orderId:'ORD-'+iso(today).replace(/-/g,'')+'-'+(1000+mine.length),total:ch.reduce((t,c)=>t+Math.round((md[c.id]?MODEP[md[c.id]]:c.price)*rate),0),duplicates:[],requested:Object.keys(md).length};
     }
     return{json:async()=>out};
   };
@@ -439,7 +440,7 @@ function done(r,chosen,who,contact,modes={}){const asked=Object.keys(modes).leng
   ${r.orderId?`<div class="oid">訂單編號<b>${esc(r.orderId)}</b></div>`:''}
   <ul class="dlist">${chosen.map(s=>`<li><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b>　${esc(tn(s.type))}・${esc(s.court)}${modes[s.id]?`<br><span class="st wt">申請${esc(modes[s.id])}・教練確認中</span>`:''}</li>`).join('')}</ul>
   <p class="tot">共 ${chosen.length} 堂・學費 NT$${Number(r.total).toLocaleString()}<span class="note">（場地費另計）</span></p>
-  ${r.bank&&asked?`<div class="pay"><b>請等教練確認後再轉帳</b><p class="note" style="margin:6px 0">你有 ${asked} 堂申請改成一對一或一對二。教練確認後會用 LINE 通知最後的金額，收到通知再轉帳就好。</p>
+  ${r.bank&&asked?`<div class="pay"><b>請等教練確認後再轉帳</b><p class="note" style="margin:6px 0">你有 ${asked} 堂申請改成一對一或一對二。教練確認後會用 LINE 通知最後的金額（婉拒的話改回團體班價），收到通知再轉帳就好。</p>
     <div class="pr"><span>銀行</span><b>${esc(r.bank.name)}</b></div>
     <div class="pr"><span>帳號</span><b>${esc(r.bank.acct)}</b><button class="btn sm" data-cp="${esc(String(r.bank.acct).replace(/-/g,''))}">複製</button></div></div>`
    :r.bank?`<div class="pay"><b>請轉帳繳費</b>
