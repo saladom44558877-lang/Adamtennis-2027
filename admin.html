@@ -162,6 +162,24 @@ ${full>total?`95 折：-${money(full-total)}\n`:''}合計：${money(total)}
 ⚠️ 轉帳後請截圖
 告知末三碼確認
 謝謝！`}
+function paidMsg(o){
+  const ls=o.lines.filter(l=>l.status===PAID).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const total=ls.reduce((t,l)=>t+l.fee,0), places=[...new Set(ls.map(l=>String(l.court).startsWith('百齡')?'百齡河濱網球場':PLACE.name))];
+  return `哈囉！${o.name}，已收到您的繳費，謝謝您🙏
+
+🎉 恭喜報名成功！
+
+訂單：${o.orderId}
+已繳金額：${money(total)}
+
+【報名成功的課程】
+${ls.map(l=>`  ・${md2(l.date)} ${l.time}-${l.end} ${label(l.type)}`).join('\n')}
+（共 ${ls.length} 堂）
+
+📍 ${places.join('、')}
+上課前一天會再傳上課提醒給您，
+有任何問題都歡迎隨時問我～
+球場見！🎾`}
 function remind(c){
   return `${isPk(c.type)?'🏓 匹克球體驗團提醒':'🎾 網球課提醒'}
 
@@ -217,9 +235,9 @@ function renderOrders(){
   const list=orders.filter(o=>has(o,ofilter)&&(!q||(o.name+o.contact+o.orderId).toLowerCase().includes(q)));
   $('#olist').innerHTML=list.length?list.map(o=>{const st=statusOf(o),act=o.lines.filter(l=>l.status!=='已取消'&&l.status!=='已退費');
     return`<div class="card"><div class="head"><div><div class="nm">${esc(o.name)}</div><div class="meta">${esc(o.contact)}・${esc(o.orderId)}・${esc(o.created)}</div></div><span class="st ${cls(chip(o))}">${esc(chip(o))}</span></div>
-    <ul class="ls">${o.lines.map(l=>`<li>${md2(l.date)} ${esc(l.time)}-${esc(l.end)} ${esc(label(l.type))} ${esc(l.court)}　<span style="white-space:nowrap">${money(l.fee)}</span>${chip(o)!==l.status?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}${modeHTML(o,l)}</li>`).join('')}</ul>
+    <ul class="ls">${[...o.lines].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(l=>`<li>${md2(l.date)} ${esc(l.time)}-${esc(l.end)} ${esc(label(l.type))} ${esc(l.court)}　<span style="white-space:nowrap">${money(l.fee)}</span>${chip(o)!==l.status?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}${modeHTML(o,l)}</li>`).join('')}</ul>
     <div class="sum">合計 ${money(act.reduce((t,l)=>t+l.fee,0))}（${act.length} 堂）${(()=>{const due=o.lines.filter(l=>l.status==='待確認');return chip(o)==='部分已繳費'?`<span style="color:var(--wait)">・待繳 ${money(due.reduce((t,l)=>t+l.fee,0))}（${due.length} 堂）</span>`:''})()}</div>
-    <div class="acts"><button class="btn" data-bill="${esc(o.orderId)}">產生繳費單</button>${act.length?`<button class="btn" data-edit="${esc(o.orderId)}">換課</button>`:''}
+    <div class="acts">${o.lines.some(l=>l.status===PAID)?`<button class="btn" data-paidmsg="${esc(o.orderId)}">複製報名成功訊息</button>`:''}<button class="btn" data-bill="${esc(o.orderId)}">產生繳費單</button>${act.length?`<button class="btn" data-edit="${esc(o.orderId)}">換課</button>`:''}
     ${st===PAID?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">改回待確認</button>`
       :st==='已取消'?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">恢復訂單</button>`
       :`<button class="main" data-pay="${esc(o.orderId)}" data-to="${PAID}">${chip(o)==='部分已繳費'?'待繳的也確認已繳費':'確認已繳費'}</button>`}
@@ -352,6 +370,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     try{await api({action:'admin_attend',courseId:c.id,name:w.name,remove:true});c.walkins.splice(+i,1);renderAttend()}catch(err){toast(err.message)}}
   else if(d.of){ofilter=d.of;renderOrders()}
   else if(b.id==='reload'){loadOrders().catch(err=>toast(err.message))}
+  else if(d.paidmsg){const o=orders.find(x=>x.orderId===d.paidmsg);$('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">報名成功訊息：${esc(o.name)}</h2><p class="meta" style="margin:0 0 6px">只列已繳費的課，可以先修改再複製。</p><textarea id="pt">${esc(paidMsg(o))}</textarea><div class="row"><button class="btn" data-close>關閉</button><button class="main" data-copy="pt">複製訊息</button></div>`;$('#dlg').showModal()}
   else if(d.bill)showBill(orders.find(o=>o.orderId===d.bill));
   else if(d.edit)showEdit(orders.find(o=>o.orderId===d.edit));
   else if(b.id==='esave')saveEdit(b);
