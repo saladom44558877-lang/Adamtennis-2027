@@ -114,6 +114,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 <p class="sub" id="msg" role="status">課表載入中…</p>
 <div class="bar">
   <div class="group"><button class="btn" id="prev" aria-label="上一週">‹</button><span id="range"></span><button class="btn" id="next" aria-label="下一週">›</button><button class="btn" id="now">今天</button></div>
+  <div class="group seg" id="vw"><button class="btn" data-v="week" aria-pressed="true">週</button><button class="btn" data-v="month" aria-pressed="false">月</button></div>
   <div class="group" id="filters"></div>
   <span class="group"><button class="btn" id="cartbtn">購物車<span id="cc"></span></button><button class="btn" id="find">查詢訂單</button></span>
 </div>
@@ -132,6 +133,22 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 .st{font-size:12px;border-radius:5px;padding:1px 7px;margin-top:4px;background:var(--line)}
 .st.ok{background:var(--okbg);color:var(--ok)}.st.bad{background:var(--badbg);color:var(--bad)}
 .empty{color:var(--mute);text-align:center;padding:16px 0;font-size:13px}
+.seg{gap:0}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:999px 0 0 999px}.seg .btn:last-child{border-radius:0 999px 999px 0;margin-left:-1px}
+.mgrid{gap:4px}
+.mday{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:92px;padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mday.out{background:none;border-color:transparent}
+.mday.past{background:none}
+.mday.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mn{align-self:flex-start;background:none;border:0;padding:2px 4px;font:inherit;font-weight:700;font-size:14px;color:var(--ink);border-radius:6px;cursor:pointer}
+.mn:disabled{color:var(--mute);cursor:default;font-weight:500}
+.mday.today .mn{color:var(--accent)}
+.mc{display:flex;gap:4px;align-items:baseline;width:100%;min-width:0;background:var(--bg);border:0;border-left:3px solid var(--accent);border-radius:5px;padding:3px 5px;font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink);text-align:left;cursor:pointer}
+.mc i{font-style:normal;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc.one{border-left-color:var(--ink)}.mc.pk{border-left-color:#1b8a8f}
+.mc.off{opacity:.45}
+.mc.picked{background:var(--accent);color:var(--on)}.mc.picked i{color:var(--on)}.mc.pk.picked{background:#1b8a8f}
+.legend{font-size:12px;color:var(--mute);margin:10px 0 0}
+.k{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin:0 3px 0 6px;vertical-align:-1px}.k.one{background:var(--ink)}.k.pk{background:#1b8a8f}.k.sm{margin-left:0}
 .dh{display:none}.sh{display:none}
 @media (max-width:819px){
   main{padding-left:12px;padding-right:12px}
@@ -145,10 +162,14 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
   .cls .st{font-size:10.5px;padding:0 3px;margin-top:2px}
   .lg{display:none}.sh{display:inline}
   .empty{font-size:11px;padding:8px 0}
+  .mgrid{gap:3px}.mday{min-height:64px;padding:2px;border-radius:7px;gap:2px}
+  .mn{font-size:12px;padding:1px 3px}
+  .mc{font-size:10.5px;padding:2px 1px;justify-content:center;border-left-width:2px;border-radius:4px}.mc i{display:none}
 }
 </style>
 <div class="days" id="days"></div>
 <div class="grid" id="grid"></div>
+<p class="legend" id="legend" hidden><span class="k sm"></span>小班 <span class="k one"></span>一對一<span id="lgpk"> <span class="k pk"></span>匹克球</span>・淡色＝額滿或已截止・點日期看那一週</p>
 </div>
 </main>
 <style>
@@ -201,7 +222,28 @@ const state=s=>{const at=new Date(s.iso+'T'+s.time+':00+08:00');
 let week=0, filter='全部', picked=new Set(), sel=(today.getDay()+6)%7;
 const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`, price=s=>s.price||(String(s.type).startsWith('一對一')?1000:String(s.type).startsWith('匹克球')?500:550);
 const isPk=s=>String(s.type).startsWith('匹克球');
+let view='week',mo=0;const m0=new Date(today.getFullYear(),today.getMonth(),1);
+const fbar=()=>{$('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('')};
+function month(){
+  const first=new Date(m0.getFullYear(),m0.getMonth()+mo,1),last=new Date(first.getFullYear(),first.getMonth()+1,0);
+  const end=slots.length?slots[slots.length-1].date:today;
+  $('#range').textContent=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
+  $('#prev').disabled=mo===0;$('#next').disabled=last>=end;$('#prev').ariaLabel='上個月';$('#next').ariaLabel='下個月';
+  fbar();
+  const start=add(first,-((first.getDay()+6)%7)),n=Math.ceil((Math.round((last-start)/864e5)+1)/7)*7;
+  let g='';
+  for(let k=0;k<n;k++){const d=add(start,k),inM=d.getMonth()===first.getMonth(),wk=weekOf(d),isT=+d===+today;
+    const list=inM?slots.filter(s=>+s.date===+d&&(filter==='全部'||String(s.type).startsWith(filter))):[];
+    g+=`<div class="mday ${inM?'':'out'} ${isT?'today':''} ${d<today?'past':''}">${inM?`<button class="mn" data-wk="${wk}" data-dd="${(d.getDay()+6)%7}" ${wk<0||wk>maxWeek?'disabled':''} aria-label="看 ${fmt(d)} 這一週">${d.getDate()}</button>`:''}${list.map(s=>{const[t,c,open]=state(s),ty=String(s.type),kind=isPk(s)?'pk':ty.startsWith('一對一')?'one':'sm';
+      return`<button class="mc ${kind} ${open?'':'off'} ${picked.has(s.id)?'picked':''}" data-id="${s.id}" aria-label="${fmt(d)} ${s.time} ${esc(ty)} ${picked.has(s.id)?'已選':t}"><span>${s.time}</span><i>${esc(ty.split('-')[0])}</i></button>`}).join('')}</div>`}
+  $('#days').innerHTML=[...W].map(w=>`<div class="day">${w}</div>`).join('');
+  $('#grid').className='grid mgrid';$('#grid').innerHTML=g;
+  $('#legend').hidden=false;$('#lgpk').hidden=!slots.some(isPk);dock();
+}
 function render(){
+  document.querySelectorAll('#vw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  if(view==='month')return month();
+  $('#grid').className='grid';$('#legend').hidden=true;$('#prev').ariaLabel='上一週';$('#next').ariaLabel='下一週';
   const start=add(mon,week*7);
   $('#range').textContent=`${fmt(start)} – ${fmt(add(start,6))}`;
   $('#prev').disabled=week===0;$('#next').disabled=week>=maxWeek;
@@ -238,8 +280,8 @@ function form(){const[a,t]=total();
   <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off" value="${esc(formVals.nm||'')}"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off" value="${esc(formVals.ph||'')}">
   <div class="row"><button type="button" class="btn" data-cart>返回購物車</button><button class="main" id="send">${dupPaid.size?'確認送出':'送出報名'}</button></div></form>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(d.rmf){formVals={nm:$('#nm').value,ph:$('#ph').value};picked.delete(d.rmf);dupPaid.delete(d.rmf);render();if(picked.size)form();else{dupPaid.clear();dlg.close()}}else if(d.ph){show(`<img class="big" src="${esc(d.ph)}" alt=""><div class="row"><button class="main" data-close>關閉</button></div>`)}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){week--;sel=0;render()}else if(b.id==='next'){week++;sel=0;render()}
-  else if(b.id==='now'){week=0;sel=(today.getDay()+6)%7;render()}
+  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(d.rmf){formVals={nm:$('#nm').value,ph:$('#ph').value};picked.delete(d.rmf);dupPaid.delete(d.rmf);render();if(picked.size)form();else{dupPaid.clear();dlg.close()}}else if(d.ph){show(`<img class="big" src="${esc(d.ph)}" alt=""><div class="row"><button class="main" data-close>關閉</button></div>`)}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){if(view==='month')mo--;else{week--;sel=0}render()}else if(b.id==='next'){if(view==='month')mo++;else{week++;sel=0}render()}else if(d.v){if(d.v!==view){const ws=add(mon,week*7);if(d.v==='month'){mo=Math.max(0,(ws.getFullYear()-m0.getFullYear())*12+ws.getMonth()-m0.getMonth())}else{week=mo?Math.min(maxWeek,Math.max(0,weekOf(new Date(m0.getFullYear(),m0.getMonth()+mo,1)))):0;sel=0}view=d.v}render()}else if(d.wk!==undefined){view='week';week=+d.wk;sel=+d.dd;render()}
+  else if(b.id==='now'){week=0;mo=0;sel=(today.getDay()+6)%7;render()}
   else if(d.f){filter=d.f;render()}else if(d.d){sel=+d.d;render();}
   else if(d.id)detail(slots.find(s=>s.id===d.id));
   else if(d.pick){picked.has(d.pick)?picked.delete(d.pick):picked.add(d.pick);dlg.close();render()}
