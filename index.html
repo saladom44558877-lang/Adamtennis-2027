@@ -219,7 +219,6 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 .mhol{color:#6a3d9a;font-size:12px;font-weight:600;line-height:1.35;padding:0 4px}
 .mhol b{display:block;font-size:15px;letter-spacing:.08em}
 .modenote{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fbedc8;color:#6b4700;font-size:13px}
-select.mode{margin-top:4px;font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
 .cls .dd{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--accent);border-radius:6px;padding:0 5px 0 7px;color:var(--accent);font-weight:600;background:var(--card)}
 .cls .dd i{font-style:normal;font-size:.85em}
 .cls.picked .dd{border-color:var(--on);color:var(--on);background:transparent}
@@ -367,8 +366,8 @@ function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.leng
   $('#sum').textContent=`已選 ${a.length} 堂・學費 NT$${t.toLocaleString()}（場地費另計）${ten>=10?'・網球課已打 95 折':ten?`・網球課再 ${10-ten} 堂打 95 折`:''}`}
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
 function detail(s){const[t,c,open]=state(s);
-  show(`<h2>${esc(tn(s.type))}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div><p class="vn">📍 ${venue(s).name}　<a href="${venue(s).map}" target="_blank" rel="noopener">地圖</a></p>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）</p>`:''}
-  ${s.booked?'':`<div class="facts"><div><span>時長</span><b>${s.min}</b><span>分鐘</span></div><div><span>學費</span><b>${price(s)}</b><span>NT$</span></div><div><span>剩餘名額</span><b>${open?s.cap-s.paid:0}</b><span>位</span></div></div>`}
+  show(`<h2>${esc(tn(s.type)).replace('-','・')}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div><p class="vn">📍 ${venue(s).name}　<a href="${venue(s).map}" target="_blank" rel="noopener">地圖</a></p>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）</p>`:''}
+  ${s.booked?'':`<div class="facts"><div><span>時長</span><b>${s.min}</b><span>分鐘</span></div><div><span>學費</span><b id="fprice">${pprice(s).toLocaleString()}</b><span>NT$</span></div><div><span>剩餘名額</span><b>${open?s.cap-s.paid:0}</b><span>位</span></div></div>`}
   ${canMode(s)?`<div class="modes"><p class="mh">尚無人報名，可預約任意課程</p><div class="mseg" role="group" aria-label="上課方式">${[['','團體班','NT$550'],['一對一','一對一','NT$1,000'],['一對二','一對二','兩人共 NT$1,200']].map(([v,n,p])=>`<button type="button" data-pm="${v}" data-sid="${s.id}" aria-pressed="${(pmode[s.id]||'')===v}"><b>${n}</b><small>${p}</small></button>`).join('')}</div><p class="note" style="margin:6px 0 0">選一對一或一對二，送出後由教練確認；確認前別人仍可報名這堂，若有其他同學先報名就維持團體班。</p></div>`:''}<span class="st ${c}">${t}</span>${s.req?`<p class="holnote bk">有同學申請把這堂改成${esc(s.req)}，教練確認中。你一樣可以報名，訂單會先保留；如果教練同意改成${esc(s.req)}，會再跟你聯絡換課或退費。</p>`:''}${s.booked?'<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。</p>':''}
   <p class="note">場地費 NT$220 由出席者均分。雨天停課退費；事前請假只能改期、不退費，該堂不收場地費。</p>
   <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-pick="${s.id}" ${open?'':'disabled'}>${picked.has(s.id)?'取消選取':'加入選課'}</button></div>`)}
@@ -382,7 +381,6 @@ let dupPaid=new Set(), dupNames={}, formVals={}, pmode={};
 const canMode=s=>isGrp(s.type)&&!s.taken&&!s.req&&state(s)[2];   // 還沒有人報名的小班，可以申請一對一、一對二
 const MODEP={'':550,'一對一':1000,'一對二':1200};
 const modesNow=()=>{const m={};Object.entries(pmode).forEach(([id,v])=>{if(v&&picked.has(id))m[id]=v});return m};
-document.addEventListener('change',e=>{if(e.target.classList.contains('mode')){const n=$('#modenote');if(n)n.hidden=!Object.keys(modesNow()).length}});
 function form(){const[a,t]=total();
   show(`<h2>確認報名</h2>${dupPaid.size?'<p class="dupnote">標示的課你之前已經報名並繳費了。不需要的話請按「移除」；如果要再報一次（例如幫家人報名），直接按「確認送出」。</p>':''}<ul class="flist">${a.map(s=>`<li><span>${fmt(s.date)} ${s.time} ${esc(tn(s.type))}・${esc(s.court)}${dupPaid.has(s.id)?`<br><span class="st bad">你已使用「${esc(dupNames[s.id]||formVals.nm||'')}」的名字報名並繳費</span>`:''}${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}（NT$${MODEP[pmode[s.id]].toLocaleString()}）・待教練確認</span>`:''}</span>${dupPaid.has(s.id)?`<button type="button" class="btn sm" data-rmf="${esc(s.id)}">移除</button>`:''}</li>`).join('')}</ul><b>學費 NT$${t.toLocaleString()}</b><div class="note">場地費另計；繳費後才保留名額。</div><p class="modenote" id="modenote" ${a.some(s=>pmode[s.id])?'':'hidden'}>想改一對一或一對二的課，要等教練確認那堂沒有其他同學才能改。若教練婉拒，該堂改回團體班 NT$550。<b>請等教練通知再轉帳</b>。</p>
   <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off" value="${esc(formVals.nm||'')}"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off" value="${esc(formVals.ph||'')}">
@@ -393,7 +391,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(d.f){filter=d.f;render()}else if(d.d){sel=+d.d;render();}
   else if(d.id)detail(slots.find(s=>s.id===d.id));
   else if(d.pick){picked.has(d.pick)?(picked.delete(d.pick),delete pmode[d.pick]):picked.add(d.pick);dlg.close();render()}
-  else if(d.pm!==undefined){if(d.pm)pmode[d.sid]=d.pm;else delete pmode[d.sid];b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(picked.has(d.sid))render()}
+  else if(d.pm!==undefined){if(d.pm)pmode[d.sid]=d.pm;else delete pmode[d.sid];b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));const fp=$('#fprice'),ss=slots.find(x=>x.id===d.sid);if(fp&&ss)fp.textContent=pprice(ss).toLocaleString();render()}
   else if('close' in d)dlg.close();else if(b.id==='go'||b.id==='cartbtn'||'cart' in d)cart();else if(b.id==='checkout')form();else if(d.rm){picked.delete(d.rm);delete pmode[d.rm];render();cart()}});
 const DEMO=/[?&]demo\b/.test(location.search);
 if(DEMO){
@@ -434,7 +432,7 @@ if(DEMO){
   };
   document.querySelector('h1').insertAdjacentHTML('afterend','<p class="sub"><span class="tag">示範模式</span> 假資料，不會寫入你的試算表。查詢請輸入 0912345678 看範例訂單</p>');
 }
-function done(r,chosen,who,contact,modes={}){const asked=Object.keys(modes).length;
+function done(r,chosen,who,contact,modes={}){const asked=r.requested!=null?r.requested:Object.keys(modes).length;if(!asked)modes={};
   dlg.innerHTML=`<div class="ok-mark" aria-hidden="true">✓</div><h2 style="text-align:center">報名完成！</h2>
   <p style="text-align:center;margin:0 0 12px">${esc(who)}，已收到你的報名</p>
   ${r.orderId?`<div class="oid">訂單編號<b>${esc(r.orderId)}</b></div>`:''}
@@ -459,6 +457,7 @@ async function load(jump){
       .sort((a,b)=>(a.iso+a.time+a.court).localeCompare(b.iso+b.time+b.court));
     maxWeek=Math.max(0,...slots.map(s=>weekOf(s.date)));
     picked=new Set([...picked].filter(id=>slots.some(s=>s.id===id&&state(s)[2])));
+    Object.keys(pmode).forEach(id=>{const s=slots.find(x=>x.id===id);if(!s||!canMode(s))delete pmode[id]});
     if(jump){const f=slots.find(s=>state(s)[2]);if(f){week=weekOf(f.date);sel=(f.date.getDay()+6)%7}}
     $('#msg').textContent=slots.length?'點課程查看詳情，可一次選多堂。':'目前沒有開放的課程。';
   }catch(e){$('#msg').innerHTML='課表載入失敗。<button class="btn" id="retry">重新載入</button>'}
