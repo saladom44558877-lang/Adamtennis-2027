@@ -230,16 +230,16 @@ function modeHTML(o,l){
   if(/✅/.test(l.req||''))return` <span class="st s-ok">已改${esc(l.req.slice(0,3))}</span>`;
   if(/婉拒/.test(l.req||''))return' <span class="st">已婉拒，維持團體班</span>';
   if(!pend(l))return'';
-  const others=l.others||[], to=Math.round(MODEPRICE[l.req]*(l.fee<l.list?.95:1));
+  const others=l.others||[], rate=l.fee<l.list?.95:1, grp=Math.round(550*rate);
   return`<div class="req"><b>學生申請改成${esc(l.req)}</b>${l.req==='一對二'?'（兩人份由申請人一起付）':''}<br>
     ${others.length?`<span class="meta">這堂還有其他學生：${esc(others.join('、'))}。要先幫他們換課或取消，才能改成${esc(l.req)}。</span>`
-      :`<span class="meta">這堂沒有其他學生，可以改。學費 ${money(l.fee)} → ${money(to)}${l.status===PAID?`，已繳費要補收 ${money(to-l.fee)}`:''}</span>`}
+      :`<span class="meta">這堂沒有其他學生，可以改。學費 ${money(l.fee)}（婉拒會改回團體班 ${money(grp)}${l.status===PAID?`，已繳費要退 ${money(l.fee-grp)}`:''}）</span>`}
     <div class="acts" style="margin-top:6px"><button class="main" data-mode="approve" data-row="${l.row}" data-oid="${esc(o.orderId)}" data-cid="${esc(l.courseId)}" data-req="${esc(l.req)}" ${others.length?'disabled':''}>同意改成${esc(l.req)}</button><button class="btn" data-mode="decline" data-row="${l.row}" data-oid="${esc(o.orderId)}" data-cid="${esc(l.courseId)}">婉拒，維持團體班</button></div></div>`}
 async function setMode(b){const d=b.dataset;
   if(d.mode==='approve'&&!d.armed){d.armed=1;b.textContent=`再按一次：改成${d.req}`;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=`同意改成${d.req}`}},4000);return}
   b.disabled=true;
   try{const r=await api({action:'admin_mode',row:+d.row,orderId:d.oid,courseId:d.cid,decision:d.mode});
-    toast(d.mode==='approve'?`已改成${d.req}，課表和學費已同步${r.diff>0?`。這堂已繳費，請向學生補收 NT$${r.diff}`:''}`:'已婉拒，這堂維持團體班');await loadOrders()}
+    toast(d.mode==='approve'?`已改成${d.req}，課表和學費已同步${r.diff>0?`。這堂已繳費，請向學生補收 NT$${r.diff}`:''}`:`已婉拒，這堂維持團體班，學費改回 NT$${r.fee}${r.diff<0?`。這堂已繳費，請退學生 NT$${-r.diff}`:''}`);await loadOrders()}
   catch(e){toast(e.message);b.disabled=false}}
 async function setPay(id,to,btn){btn.disabled=true;btn.textContent='更新中…';
   try{const r=await api({action:'admin_pay',orderId:id,status:to});
@@ -379,7 +379,7 @@ if(/[?&]demo\b/.test(location.search)){
     mk('ORD-20261213-1550',D(-2)+' 09:05','王大明','0933444555',[[1,'06:30','一對一','5 號場']],PAID),
     mk('ORD-20261212-9034',D(-3)+' 18:22','張雅婷','0955666777',[[0,'20:00','小班-初階班','5 號場'],[1,'19:00','小班-進階班','6 號場']],PAID),
     mk('ORD-20261210-4417',D(-5)+' 12:00','李志豪','0977888999',[[3,'19:00','小班-初階班','4 號場']],'已取消')];
-  {const x=mk('ORD-20261216-5120',D(0)+' 11:30','吳俊宏','0910000222',[[4,'20:00','小班-初階班','5 號場'],[5,'19:00','小班-初階班','4 號場']],'待確認');x.lines[0].req='一對一';x.lines[1].req='一對二';data.unshift(x)}
+  {const x=mk('ORD-20261216-5120',D(0)+' 11:30','吳俊宏','0910000222',[[4,'20:00','小班-初階班','5 號場'],[5,'19:00','小班-初階班','4 號場']],'待確認');x.lines[0].req='一對一';x.lines[1].req='一對二';Object.assign(x.lines[0],{fee:1000,list:1000});Object.assign(x.lines[1],{fee:1200,list:1200});data.unshift(x)}
   let rowNo=2;const att={};
   const demoSlots=[];
   for(let k=-6;k<15;k++){[['19:00','小班-初階班','4 號場',4],['20:00','小班-初階班','5 號場',4],['19:00','小班-進階班','6 號場',4]].concat(k%3===0?[['06:30','一對一','5 號場',1]]:[])
@@ -394,7 +394,7 @@ if(/[?&]demo\b/.test(location.search)){
       b.moves.forEach(m=>{const l=x.lines.find(y=>y.row===m.row),s=demoSlots.find(z=>z.id===m.to);
         Object.assign(l,{courseId:s.id,date:s.date,time:s.time,end:String(+s.time.slice(0,2)+1).padStart(2,'0')+s.time.slice(2),type:s.type,court:s.court})});out={ok:true,over:[]}}
     else if(b.action==='admin_mode'){const x=data.find(y=>y.orderId===b.orderId),l=x.lines.find(y=>y.row===b.row);
-      if(b.decision==='decline'){l.req+='（婉拒，維持團體班）';out={ok:true}}
+      if(b.decision==='decline'){const f=Math.round(550*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;l.req+='（婉拒，維持團體班）';Object.assign(l,{fee:f,list:550});out={ok:true,fee:f,diff}}
       else if(l.others.length)out={ok:false,error:'這堂還有其他學生：'+l.others.join('、')};
       else{const m=l.req,f=Math.round(MODEPRICE[m]*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;Object.assign(l,{type:m,fee:f,list:MODEPRICE[m],req:m+'✅（原 小班-初階班／4）'});
         const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:m,cap:1});out={ok:true,fee:f,diff}}}
