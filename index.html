@@ -28,7 +28,16 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:12px 0}
 .tabs a{padding:8px 2px;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent}
 .tabs a[aria-current="page"]{color:var(--ink);font-weight:700;border-color:var(--accent)}
-#view-coach{max-width:520px;margin:0 auto}
+#view-coach,#view-price{max-width:520px;margin:0 auto}
+#view-price [hidden]{display:none}
+.fee{padding:14px 0;border-bottom:1px solid var(--line)}
+.pr-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.fee h3{margin:0;font-size:18px}
+.amt{margin:0;font-size:20px;font-weight:700;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.amt small{font-size:13px;font-weight:500;color:var(--mute)}
+.fee ul,.pr-n{margin:6px 0 0;padding-left:20px;color:var(--ink)}
+.fee li,.pr-n li{margin:3px 0}
+.pr-t{margin:22px 0 4px;font-size:15px;color:var(--mute)}
 .prof{display:flex;gap:16px;align-items:center;margin:14px 0 18px}
 .prof .photo{flex:0 0 112px;width:112px}
 .prof-t{min-width:0}
@@ -63,7 +72,36 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 .big{width:100%;max-height:78vh;object-fit:contain;border-radius:10px;display:block}
 #view-coach [hidden],main>[hidden]{display:none}
 </style>
-<nav class="tabs"><a href="#schedule" id="t-schedule">課程表</a><a href="#coach" id="t-coach">教練介紹</a></nav>
+<nav class="tabs"><a href="#schedule" id="t-schedule">課程表</a><a href="#price" id="t-price">收費標準</a><a href="#coach" id="t-coach">教練介紹</a></nav>
+<section id="view-price" hidden>
+  <!-- 收費標準：直接改下面的文字 -->
+  <div class="fee">
+    <div class="pr-h"><h3>團體班</h3><p class="amt">NT$550<small>／人・小時</small></p></div>
+    <ul>
+      <li>2 人即開課，最多 4 人滿班</li>
+      <li>場地費一面場 NT$220，由當天到課的同學平分</li>
+    </ul>
+  </div>
+  <div class="fee">
+    <div class="pr-h"><h3>一對一</h3><p class="amt">NT$1,000<small>／小時</small></p></div>
+    <ul>
+      <li>不含場地費</li>
+    </ul>
+  </div>
+  <div class="fee">
+    <div class="pr-h"><h3>對抽・陪打</h3><p class="amt">NT$1,000<small>／小時</small></p></div>
+    <ul>
+      <li>歡迎單獨約教練對抽，練習穩定度</li>
+      <li>場地彈性，可以跟教練約</li>
+    </ul>
+  </div>
+  <h3 class="pr-t">其他說明</h3>
+  <ul class="pr-n">
+    <li>網球課一次報名 10 堂以上，學費打 95 折</li>
+    <li>雨天停課會在上課前 1 小時通知，該堂退費</li>
+    <li>事前請假可以改期，不退費，該堂不收場地費</li>
+  </ul>
+</section>
 <section id="view-coach" hidden>
   <div class="prof">
     <img class="photo" src="coach.jpg" alt="Adam 教練" onerror="this.hidden=true;document.getElementById('nophoto').hidden=false">
@@ -160,6 +198,7 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 .mday.isHol{background:repeating-linear-gradient(135deg,#ece3f6 0 8px,#f5f0fa 8px 16px);border-color:#d9c6ee}
 .mhol{color:#6a3d9a;font-size:12px;font-weight:600;line-height:1.35;padding:0 4px}
 .mhol b{display:block;font-size:15px;letter-spacing:.08em}
+.holnote.bk{color:var(--mute)}
 .holnote{margin:6px 0 0;color:#6a3d9a;font-size:14px}
 .legend{font-size:12px;color:var(--mute);margin:10px 0 0}
 .k{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin:0 3px 0 6px;vertical-align:-1px}.k.one{background:var(--ink)}.k.pk{background:#1b8a8f}.k.sm{margin-left:0}
@@ -233,7 +272,7 @@ let slots=[], maxWeek=0;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const weekOf=d=>Math.floor(Math.round((d-mon)/864e5)/7);
 const state=s=>{const at=new Date(s.iso+'T'+s.time+':00+08:00');
-  if(s.off)return['停課','bad',false];if(at<new Date())return['已結束','',false];
+  if(s.off)return['停課','bad',false];if(s.booked)return['已預約','',false];if(at<new Date())return['已結束','',false];
   if(s.paid>=s.cap)return['額滿','bad',false];return[`${s.paid}/${s.cap}`,'ok',true]};
 let week=0, filter='全部', picked=new Set(), sel=(today.getDay()+6)%7;
 const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`, price=s=>s.price||(String(s.type).startsWith('一對一')?1000:String(s.type).startsWith('匹克球')?500:550);
@@ -276,7 +315,7 @@ function render(){
     const d=add(start,i), list=slots.filter(s=>+s.date===+d&&(filter==='全部'||String(s.type).startsWith(filter)));
     days+=`<div class="day ${+d===+today?'today':''} ${hol(d)?'isHol':''}">${W[i]}<b>${d.getDate()}</b>${hol(d)?holTag(d):list.length?list.length+' 堂':'·'}</div>`;
     grid+=`<div class="col ${i===sel?'sel':''} ${+d===+today?'today':''}" id="col${i}"><div class="dh">${fmt(d)}（${W[i]}）${+d===+today?'・今天':''}</div>${list.map(s=>{const[t,c,open]=state(s);
-      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}"><small>${esc(s.type).replace('-','<br>')}</small><span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ 已選':t}</span></button>`}).join('')||(hol(d)?`<div class="holcard"><b>放假</b><span>${hol(d)}</span></div>`:'<p class="empty">沒有課</p>')}</div>`;
+      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}"><small>${esc(s.type).replace('-','<br>')}</small><span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用').replace('百齡河濱','百齡'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ 已選':t}</span></button>`}).join('')||(hol(d)?`<div class="holcard"><b>放假</b><span>${hol(d)}</span></div>`:'<p class="empty">沒有課</p>')}</div>`;
   }
   $('#days').innerHTML=days;$('#grid').innerHTML=grid;dock();
 }
@@ -287,8 +326,8 @@ function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.leng
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
 function detail(s){const[t,c,open]=state(s);
   show(`<h2>${esc(s.type)}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）</p>`:''}
-  <div class="facts"><div><span>時長</span><b>${s.min}</b><span>分鐘</span></div><div><span>學費</span><b>${price(s)}</b><span>NT$</span></div><div><span>剩餘名額</span><b>${open?s.cap-s.paid:0}</b><span>位</span></div></div>
-  <span class="st ${c}">${t}</span>
+  ${s.booked?'':`<div class="facts"><div><span>時長</span><b>${s.min}</b><span>分鐘</span></div><div><span>學費</span><b>${price(s)}</b><span>NT$</span></div><div><span>剩餘名額</span><b>${open?s.cap-s.paid:0}</b><span>位</span></div></div>`}
+  <span class="st ${c}">${t}</span>${s.booked?'<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。</p>':''}
   <p class="note">場地費 NT$220 由出席者均分。雨天停課退費；事前請假只能改期、不退費，該堂不收場地費。</p>
   <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-pick="${s.id}" ${open?'':'disabled'}>${picked.has(s.id)?'取消選取':'加入選課'}</button></div>`)}
 function cart(){const[a,t]=total();
@@ -323,6 +362,7 @@ if(DEMO){
     list.forEach((r,i)=>{const n=(k*3+i*5)%9, paid=n===8?r[3]:Math.min(r[3]-1,n%3);
       demoSlots.push({id:`demo${k}-${i}`,date:iso(d),time:r[0],min:60,type:r[1],court:r[2],cap:r[3],paid:Math.max(0,paid),off:k===5&&i===1,price:r[1]==='小班'?550:r[1].startsWith('匹克球')?500:1000})})}
   const mine=[];
+  for(let k=0;k<28;k++){const d=add(today,k);if((d.getDay()+6)%7===0&&!hol(d))demoSlots.push({id:'demob'+k,date:iso(d),time:'19:00',min:120,type:'一對一',court:'百齡河濱',cap:1,paid:0,off:false,booked:true,price:1000})}
   const sample=o=>({orderId:'demo0001',date:iso(add(mon,7)),time:'19:00',type:'小班',court:'4 號場',off:false,fee:550,...o});
   window.fetch=async(url,opt)=>{
     await new Promise(r=>setTimeout(r,300));
@@ -372,10 +412,9 @@ async function load(jump){
   }catch(e){$('#msg').innerHTML='課表載入失敗。<button class="btn" id="retry">重新載入</button>'}
   render();
 }
-function tab(){const c=location.hash==='#coach';
-  $('#view-coach').hidden=!c;$('#view-classes').hidden=c;$('#dock').style.display=c?'none':'';
-  $('#t-coach').toggleAttribute('aria-current',c);$('#t-schedule').toggleAttribute('aria-current',!c);
-  $(c?'#t-coach':'#t-schedule').setAttribute('aria-current','page')}
+function tab(){const h=location.hash,v=h==='#coach'?'coach':h==='#price'?'price':'schedule',c=v!=='schedule';
+  $('#view-coach').hidden=v!=='coach';$('#view-price').hidden=v!=='price';$('#view-classes').hidden=c;$('#dock').style.display=c?'none':'';
+  ['schedule','price','coach'].forEach(k=>$('#t-'+k).removeAttribute('aria-current'));$('#t-'+v).setAttribute('aria-current','page')}
 addEventListener('hashchange',tab);
 function orderCards(lines){
   const by={};lines.forEach(l=>(by[l.orderId]=by[l.orderId]||[]).push(l));
