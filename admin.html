@@ -10,6 +10,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
 button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.req{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:#fbedc8;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -112,7 +114,10 @@ const W='日一二三四五六';
 const md=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`};
 const wd=iso=>{const[y,m,d]=iso.split('-').map(Number);return W[new Date(y,m-1,d).getDay()]};
 const md2=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${m}/${d}(${wd(iso)})`};
-const base=t=>String(t).startsWith('一對一')?'一對一':'小班';
+const base=t=>String(t).startsWith('一對一')?'一對一':String(t).startsWith('一對二')?'一對二':String(t).startsWith('匹克球')?'匹克球':'小班';
+const MODEPRICE={'一對一':1000,'一對二':1200};
+const pend=l=>(l.req==='一對一'||l.req==='一對二')&&l.status!=='已取消'&&l.status!=='已退費';
+const isPk=t=>base(t)==='匹克球';
 const level=t=>{const p=String(t).split('-');return p.length>1?p.slice(1).join('-'):''};
 const lvShort=t=>level(t).replace(/班$/,'');
 const label=t=>base(t)+(lvShort(t)?'・'+lvShort(t):'');
@@ -131,7 +136,7 @@ function bill(o){
   const full=ls.reduce((t,l)=>t+(l.list||l.fee),0), total=ls.reduce((t,l)=>t+l.fee,0);
   return `哈囉！！${o.name}，很高興收到您的訂單，訂單明細如下，再麻煩您依照下列方式轉帳！
 
-🎾 網球課程繳費單
+${ls.length&&ls.every(l=>isPk(l.type))?'🏓 匹克球體驗繳費單':'🎾 網球課程繳費單'}
 
 學員：${o.name}
 訂單：${o.orderId}
@@ -157,7 +162,7 @@ ${full>total?`95 折：-${money(full-total)}\n`:''}合計：${money(total)}
 告知末三碼確認
 謝謝！`}
 function remind(c){
-  return `🎾 網球課提醒
+  return `${isPk(c.type)?'🏓 匹克球體驗團提醒':'🎾 網球課提醒'}
 
 Hi 👋 提醒您 ${md(c.date)} 有課：
 📅 ${md(c.date)}(${wd(c.date)})
@@ -201,17 +206,17 @@ $('#logout').onclick=()=>logout('已登出');
 // ---------- 訂單管理 ----------
 const statusOf=o=>{const s=[...new Set(o.lines.map(l=>l.status))];return s.length===1?s[0]:s.includes('待確認')?'待確認':s.includes(PAID)?PAID:s[0]};
 const cls=s=>s===PAID?'s-ok':s==='待確認'||s==='部分已繳費'?'s-wait':'s-bad';
-const has=(o,f)=>f==='全部'||o.lines.some(l=>l.status===f);   // 訂單裡只要有一堂符合，就出現在那個分頁
+const has=(o,f)=>f==='全部'||(f==='申請中'?o.lines.some(pend):o.lines.some(l=>l.status===f));   // 訂單裡只要有一堂符合，就出現在那個分頁
 const chip=o=>{const s=new Set(o.lines.map(l=>l.status));return s.has(PAID)&&s.has('待確認')?'部分已繳費':statusOf(o)};
 async function loadOrders(){const r=await api({action:'admin_orders'});orders=r.orders;if(r.bank)BANK=r.bank;slots=r.slots||[];renderOrders()}
 function renderOrders(){
-  const F=['待確認',PAID,'已取消','全部'];
+  const F=['待確認',PAID,'已取消','全部'].concat(orders.some(o=>o.lines.some(pend))?['申請中']:[]);
   $('#ofilters').innerHTML=F.map(f=>`<button class="btn" data-of="${f}" aria-pressed="${f===ofilter}">${f==='已繳費✅'?'已繳費':f} ${orders.filter(o=>has(o,f)).length}</button>`).join('');
   const q=$('#q').value.trim().toLowerCase();
   const list=orders.filter(o=>has(o,ofilter)&&(!q||(o.name+o.contact+o.orderId).toLowerCase().includes(q)));
   $('#olist').innerHTML=list.length?list.map(o=>{const st=statusOf(o),act=o.lines.filter(l=>l.status!=='已取消'&&l.status!=='已退費');
     return`<div class="card"><div class="head"><div><div class="nm">${esc(o.name)}</div><div class="meta">${esc(o.contact)}・${esc(o.orderId)}・${esc(o.created)}</div></div><span class="st ${cls(chip(o))}">${esc(chip(o))}</span></div>
-    <ul class="ls">${o.lines.map(l=>`<li>${md2(l.date)} ${esc(l.time)}-${esc(l.end)} ${esc(label(l.type))} ${esc(l.court)}　<span style="white-space:nowrap">${money(l.fee)}</span>${chip(o)!==l.status?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}</li>`).join('')}</ul>
+    <ul class="ls">${o.lines.map(l=>`<li>${md2(l.date)} ${esc(l.time)}-${esc(l.end)} ${esc(label(l.type))} ${esc(l.court)}　<span style="white-space:nowrap">${money(l.fee)}</span>${chip(o)!==l.status?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}${modeHTML(o,l)}</li>`).join('')}</ul>
     <div class="sum">合計 ${money(act.reduce((t,l)=>t+l.fee,0))}（${act.length} 堂）${(()=>{const due=o.lines.filter(l=>l.status==='待確認');return chip(o)==='部分已繳費'?`<span style="color:var(--wait)">・待繳 ${money(due.reduce((t,l)=>t+l.fee,0))}（${due.length} 堂）</span>`:''})()}</div>
     <div class="acts"><button class="btn" data-bill="${esc(o.orderId)}">產生繳費單</button>${act.length?`<button class="btn" data-edit="${esc(o.orderId)}">換課</button>`:''}
     ${st===PAID?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">改回待確認</button>`
@@ -219,14 +224,29 @@ function renderOrders(){
       :`<button class="main" data-pay="${esc(o.orderId)}" data-to="${PAID}">${chip(o)==='部分已繳費'?'待繳的也確認已繳費':'確認已繳費'}</button>`}
     ${st!=='已取消'?`<button class="btn" data-cancel="${esc(o.orderId)}">取消訂單</button>`:''}</div></div>`}).join(''):'<p class="empty">沒有符合的訂單</p>';
 }
+function modeHTML(o,l){
+  if(/✅$/.test(l.req||''))return` <span class="st s-ok">已改${esc(l.req.slice(0,3))}</span>`;
+  if(/婉拒/.test(l.req||''))return' <span class="st">已婉拒，維持團體班</span>';
+  if(!pend(l))return'';
+  const others=l.others||[], to=Math.round(MODEPRICE[l.req]*(l.fee<l.list?.95:1));
+  return`<div class="req"><b>學生申請改成${esc(l.req)}</b>${l.req==='一對二'?'（兩人份由申請人一起付）':''}<br>
+    ${others.length?`<span class="meta">這堂還有其他學生：${esc(others.join('、'))}。要先幫他們換課或取消，才能改成${esc(l.req)}。</span>`
+      :`<span class="meta">這堂沒有其他學生，可以改。學費 ${money(l.fee)} → ${money(to)}${l.status===PAID?`，已繳費要補收 ${money(to-l.fee)}`:''}</span>`}
+    <div class="acts" style="margin-top:6px"><button class="main" data-mode="approve" data-row="${l.row}" data-oid="${esc(o.orderId)}" data-cid="${esc(l.courseId)}" data-req="${esc(l.req)}" ${others.length?'disabled':''}>同意改成${esc(l.req)}</button><button class="btn" data-mode="decline" data-row="${l.row}" data-oid="${esc(o.orderId)}" data-cid="${esc(l.courseId)}">婉拒，維持團體班</button></div></div>`}
+async function setMode(b){const d=b.dataset;
+  if(d.mode==='approve'&&!d.armed){d.armed=1;b.textContent=`再按一次：改成${d.req}`;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=`同意改成${d.req}`}},4000);return}
+  b.disabled=true;
+  try{const r=await api({action:'admin_mode',row:+d.row,orderId:d.oid,courseId:d.cid,decision:d.mode});
+    toast(d.mode==='approve'?`已改成${d.req}，課表和學費已同步${r.diff>0?`。這堂已繳費，請向學生補收 NT$${r.diff}`:''}`:'已婉拒，這堂維持團體班');await loadOrders()}
+  catch(e){toast(e.message);b.disabled=false}}
 async function setPay(id,to,btn){btn.disabled=true;btn.textContent='更新中…';
   try{const r=await api({action:'admin_pay',orderId:id,status:to});
     toast(r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`);
     await loadOrders()}catch(e){toast(e.message);renderOrders()}}
 function showBill(o){
   if(!o.lines.some(l=>l.status==='待確認')){$('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2><p>這張訂單沒有待繳費的課，不需要繳費單。</p><div class="row"><button class="main" data-close>好</button></div>`;$('#dlg').showModal();return}
-  const paidN=o.lines.filter(l=>l.status===PAID).length,t=bill(o);
-  $('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2>${paidN?`<p class="meta" style="margin:0 0 6px">已繳費的 ${paidN} 堂不列入這張繳費單。</p>`:''}<textarea id="bt">${esc(t)}</textarea>
+  const paidN=o.lines.filter(l=>l.status===PAID).length,t=bill(o),pn=o.lines.filter(l=>pend(l)&&l.status==='待確認').length;
+  $('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2>${paidN?`<p class="meta" style="margin:0 0 6px">已繳費的 ${paidN} 堂不列入這張繳費單。</p>`:''}${pn?`<p class="meta" style="margin:0 0 6px;color:var(--wait)">⚠️ 有 ${pn} 堂的一對一／一對二申請還沒處理，處理完金額會改變，建議先同意或婉拒再傳繳費單。</p>`:''}<textarea id="bt">${esc(t)}</textarea>
   <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-copy="bt">複製繳費單</button></div>`;$('#dlg').showModal()}
 
 // ---------- 換課（只換時段，學費、狀態都不變）----------
@@ -234,7 +254,8 @@ let editing=null;
 const live=l=>l.status!=='已取消'&&l.status!=='已退費';
 function slotOpts(skip){const mine=new Set((editing?editing.lines.filter(live):[]).map(l=>l.courseId));
   const t=todayISO(), now=t+' '+new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit'});
-  return slots.filter(s=>s.id!==skip&&!mine.has(s.id)&&s.date+' '+s.time>now&&s.status==='開放').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+  const fromBase=editing&&skip?base((editing.lines.find(l=>l.courseId===skip)||{}).type||''):null;
+  return slots.filter(s=>s.id!==skip&&!mine.has(s.id)&&(!fromBase||base(s.type)===fromBase)&&s.date+' '+s.time>now&&s.status==='開放').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
     .map(s=>`<option value="${esc(s.id)}">${md2(s.date)} ${esc(s.time)} ${esc(label(s.type))} ${esc(s.court)}（${s.paid}/${s.cap}）</option>`).join('');
 }
 const slotText=s=>`${md2(s.date)} ${s.time}${s.end?'-'+s.end:''} ${label(s.type)} ${s.court}`;
@@ -332,6 +353,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(d.bill)showBill(orders.find(o=>o.orderId===d.bill));
   else if(d.edit)showEdit(orders.find(o=>o.orderId===d.edit));
   else if(b.id==='esave')saveEdit(b);
+  else if(d.mode)setMode(b);
   else if(d.pay)setPay(d.pay,d.to,b);
   else if(d.cancel){ // LINE 內建瀏覽器不支援確認視窗，改成按兩次
     if(b.dataset.armed){setPay(d.cancel,'已取消',b)}else{b.dataset.armed=1;b.textContent='再按一次確認取消';b.className='warn';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='取消訂單';b.className='btn'}},4000)}}
@@ -355,6 +377,7 @@ if(/[?&]demo\b/.test(location.search)){
     mk('ORD-20261213-1550',D(-2)+' 09:05','王大明','0933444555',[[1,'06:30','一對一','5 號場']],PAID),
     mk('ORD-20261212-9034',D(-3)+' 18:22','張雅婷','0955666777',[[0,'20:00','小班-初階班','5 號場'],[1,'19:00','小班-進階班','6 號場']],PAID),
     mk('ORD-20261210-4417',D(-5)+' 12:00','李志豪','0977888999',[[3,'19:00','小班-初階班','4 號場']],'已取消')];
+  {const x=mk('ORD-20261216-5120',D(0)+' 11:30','吳俊宏','0910000222',[[4,'20:00','小班-初階班','5 號場'],[5,'19:00','小班-初階班','4 號場']],'待確認');x.lines[0].req='一對一';x.lines[1].req='一對二';data.unshift(x)}
   let rowNo=2;const att={};
   const demoSlots=[];
   for(let k=-6;k<15;k++){[['19:00','小班-初階班','4 號場',4],['20:00','小班-初階班','5 號場',4],['19:00','小班-進階班','6 號場',4]].concat(k%3===0?[['06:30','一對一','5 號場',1]]:[])
@@ -363,10 +386,16 @@ if(/[?&]demo\b/.test(location.search)){
   window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,250));const b=JSON.parse(o.body);let out;
     if(b.key!=='demo')out={ok:false,auth:false,error:'示範模式密碼是 demo'};
     else if(b.action==='admin_orders'){data.forEach(x=>x.lines.forEach(l=>{if(!l.row)l.row=rowNo++;if(!demoSlots.some(s=>s.id===l.courseId))demoSlots.push({id:l.courseId,date:l.date,time:l.time,type:l.type,court:l.court,cap:4,paid:0,status:'開放',price:l.list})}));
+      data.forEach(x=>x.lines.forEach(l=>{l.others=data.filter(y=>y!==x).flatMap(y=>y.lines.filter(z=>z.courseId===l.courseId&&z.status!=='已取消').map(()=>y.name))}));
       out={ok:true,orders:JSON.parse(JSON.stringify(data)),slots:demoSlots,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'}}}
     else if(b.action==='admin_swap'){const x=data.find(y=>y.orderId===b.orderId);
       b.moves.forEach(m=>{const l=x.lines.find(y=>y.row===m.row),s=demoSlots.find(z=>z.id===m.to);
         Object.assign(l,{courseId:s.id,date:s.date,time:s.time,end:String(+s.time.slice(0,2)+1).padStart(2,'0')+s.time.slice(2),type:s.type,court:s.court})});out={ok:true,over:[]}}
+    else if(b.action==='admin_mode'){const x=data.find(y=>y.orderId===b.orderId),l=x.lines.find(y=>y.row===b.row);
+      if(b.decision==='decline'){l.req+='（婉拒，維持小班）';out={ok:true}}
+      else if(l.others.length)out={ok:false,error:'這堂還有其他學生：'+l.others.join('、')};
+      else{const m=l.req,f=Math.round(MODEPRICE[m]*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;Object.assign(l,{type:m,fee:f,list:MODEPRICE[m],req:m+'✅'});
+        const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:m,cap:1});out={ok:true,fee:f,diff}}}
     else if(b.action==='admin_pay'){data.find(x=>x.orderId===b.orderId).lines.forEach(l=>l.status=b.status);out={ok:true,updated:1,over:[]}}
     else if(b.action==='admin_day'){const m={};data.forEach(x=>x.lines.forEach(l=>{if(l.date!==b.date||l.status==='已取消')return;const k=l.time+l.court;
       const a=att[l.courseId+'|'+x.orderId]||{};
