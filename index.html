@@ -31,6 +31,23 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
 #view-coach{max-width:520px;margin:0 auto}
 .photo{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:16px;background:var(--line);display:block}
 #nophoto{display:grid;place-items:center;color:var(--mute)}
+#view-coach .alb-top{margin:28px 0 4px}
+.album{margin:14px 0 26px;display:grid;gap:8px}
+.alb-h{display:flex;align-items:baseline;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.alb-t{font-weight:700;font-size:16px;letter-spacing:.04em}.alb-s{color:var(--mute);font-size:13px}
+.tile{position:relative;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--line);cursor:zoom-in;display:block;width:100%}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}
+.tile img[style]{transform:scale(var(--z));transform-origin:var(--o)}
+.tile:hover img{transform:scale(1.04)}.tile:hover img[style]{transform:scale(calc(var(--z) * 1.04))}
+.tile img.low{object-position:center 85%}.tile img.top{object-position:center 30%}
+.tile.hero{aspect-ratio:3/2}.tile.wide{aspect-ratio:16/9}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile.tall{aspect-ratio:3/4}
+.stack{display:grid;grid-template-rows:1fr 1fr;gap:8px;min-height:0}.stack .tile{height:100%}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;text-align:left;color:#fff;font-size:14px;font-weight:700;letter-spacing:.03em;
+  background:linear-gradient(to top,rgba(20,12,8,.72),rgba(20,12,8,0))}
+@media (min-width:700px){#view-coach .gal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.big{width:100%;max-height:78vh;object-fit:contain;border-radius:10px;display:block}
 #view-coach [hidden],main>[hidden]{display:none}
 </style>
 <nav class="tabs"><a href="#schedule" id="t-schedule">課程表</a><a href="#coach" id="t-coach">教練介紹</a></nav>
@@ -58,6 +75,20 @@ h1{font-size:22px;margin:0}.sub{color:var(--mute);margin:2px 0 14px;font-size:13
     <li>台北歐洲學校 網球助教（2023–2025）</li>
     <li>蘇澳網球暑期夏令營教練（2024–2026）</li>
   </ul>
+  <h3 class="alb-top">上課花絮</h3>
+  <div class="album">
+    <div class="alb-h"><span class="alb-t">兒童課程</span><span class="alb-s">夏令營・兒童班</span></div>
+    <button class="tile hero" data-ph="photos/photo2.jpg" aria-label="放大照片：蘇澳鎮網球夏令營結業合照"><img src="photos/photo2.jpg" alt="蘇澳鎮網球夏令營結業合照" loading="lazy" onerror="this.parentNode.hidden=true"><span class="cap">蘇澳鎮網球夏令營 結業</span></button>
+    <div class="duo"><button class="tile tall" data-ph="photos/photo3.jpg" aria-label="放大照片：教練和小朋友在網前合照"><img class="low" style="--z:1.55;--o:center 88%" src="photos/photo3.jpg" alt="教練和小朋友在網前合照" loading="lazy" onerror="this.parentNode.hidden=true"></button><div class="stack"><button class="tile half" data-ph="photos/photo4.jpg" aria-label="放大照片：示範揮拍動作給小朋友看"><img src="photos/photo4.jpg" alt="示範揮拍動作給小朋友看" loading="lazy" onerror="this.parentNode.hidden=true"></button><button class="tile half" data-ph="photos/photo6.jpg" aria-label="放大照片：帶小朋友做步伐暖身"><img src="photos/photo6.jpg" alt="帶小朋友做步伐暖身" loading="lazy" onerror="this.parentNode.hidden=true"></button></div></div>
+    <button class="tile wide" data-ph="photos/photo5.jpg" aria-label="放大照片：帶小朋友跑步熱身"><img src="photos/photo5.jpg" alt="帶小朋友跑步熱身" loading="lazy" onerror="this.parentNode.hidden=true"><span class="cap">暖身跑步，邊玩邊練</span></button>
+  </div>
+  <div class="album">
+    <div class="alb-h"><span class="alb-t">成人課程</span><span class="alb-s">小班・一對一</span></div>
+    <button class="tile hero" data-ph="photos/photo8.jpg" aria-label="放大照片：成人班大合照"><img class="low" style="--z:1.3;--o:center 85%" src="photos/photo8.jpg" alt="成人班大合照" loading="lazy" onerror="this.parentNode.hidden=true"><span class="cap">成人小班 期末合照</span></button>
+    <div class="duo"><button class="tile tall" data-ph="photos/photo9.jpg" aria-label="放大照片：成人班學員合照"><img class="low" style="--z:1.38;--o:center 92%" src="photos/photo9.jpg" alt="成人班學員合照" loading="lazy" onerror="this.parentNode.hidden=true"></button><div class="stack"><button class="tile half" data-ph="photos/photo1.jpg" aria-label="放大照片：一對一指導揮拍動作"><img class="top" src="photos/photo1.jpg" alt="一對一指導揮拍動作" loading="lazy" onerror="this.parentNode.hidden=true"></button><button class="tile half" data-ph="photos/photo7.jpg" aria-label="放大照片：成人班學員合照"><img class="low" style="--z:1.5;--o:center 82%" src="photos/photo7.jpg" alt="成人班學員合照" loading="lazy" onerror="this.parentNode.hidden=true"></button></div></div>
+    <button class="tile wide" data-ph="photos/photo10.jpg" aria-label="放大照片：成人班學員合照"><img class="low" src="photos/photo10.jpg" alt="成人班學員合照" loading="lazy" onerror="this.parentNode.hidden=true"></button>
+  </div>
+  <p class="sub">點照片可以看大圖</p>
 </section>
 <div id="view-classes">
 <p class="sub" id="msg" role="status">課表載入中…</p>
@@ -111,7 +142,9 @@ dialog h2{margin:0 0 4px;font-size:20px}
 .ok-mark{width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on);font-size:30px;line-height:56px;text-align:center;margin:4px auto 8px;font-weight:700}
 .oid{background:var(--bg);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;font-size:14px}.oid b{font-variant-numeric:tabular-nums}
 .dlist{list-style:none;padding:0;margin:10px 0}.dlist li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
-.tot{font-weight:700;margin:8px 0}.ocard .st.pd{background:#e2f0e3;color:#2f6a3a}.ocard .st.wt{background:#fbedc8;color:#8a5a00}.ocard .st.cx{background:var(--badbg);color:var(--bad)}
+.tot{font-weight:700;margin:8px 0}.cls.pk{border-top-color:#1b8a8f}.cls.pk small:first-child{color:#147277;font-weight:700}
+.cls.pk.picked{background:#1b8a8f;border-color:#1b8a8f}.cls.pk.picked small:first-child{color:var(--on)}.cls.pk.picked .st{color:#1b8a8f}
+.ocard .st.pd{background:#e2f0e3;color:#2f6a3a}.ocard .st.wt{background:#fbedc8;color:#8a5a00}.ocard .st.cx{background:var(--badbg);color:var(--bad)}
 .olines small{color:var(--mute)}.olines .r{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .ocard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--card)}
 .ohead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.ohead b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -146,24 +179,26 @@ const state=s=>{const at=new Date(s.iso+'T'+s.time+':00+08:00');
   if(s.off)return['停課','bad',false];if(at<new Date())return['已結束','',false];
   if(s.paid>=s.cap)return['額滿','bad',false];return[`${s.paid}/${s.cap}`,'ok',true]};
 let week=0, filter='全部', picked=new Set(), sel=(today.getDay()+6)%7;
-const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`, price=s=>s.price||(String(s.type).startsWith('一對一')?1000:550);
+const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`, price=s=>s.price||(String(s.type).startsWith('一對一')?1000:String(s.type).startsWith('匹克球')?500:550);
+const isPk=s=>String(s.type).startsWith('匹克球');
 function render(){
   const start=add(mon,week*7);
   $('#range').textContent=`${fmt(start)} – ${fmt(add(start,6))}`;
   $('#prev').disabled=week===0;$('#next').disabled=week>=maxWeek;
-  $('#filters').innerHTML=['全部','小班','一對一'].map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('');
+  $('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('');
   let days='',grid='';
   for(let i=0;i<7;i++){
     const d=add(start,i), list=slots.filter(s=>+s.date===+d&&(filter==='全部'||String(s.type).startsWith(filter)));
     days+=`<div class="day ${+d===+today?'today':''}">${W[i]}<b>${d.getDate()}</b>${list.length?list.length+' 堂':'·'}</div>`;
     grid+=`<div class="col ${i===sel?'sel':''} ${+d===+today?'today':''}" id="col${i}"><div class="dh">${fmt(d)}（${W[i]}）${+d===+today?'・今天':''}</div>${list.map(s=>{const[t,c,open]=state(s);
-      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''}" data-id="${s.id}"><small>${esc(s.type).replace('-','<br>')}</small><span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ 已選':t}</span></button>`}).join('')||'<p class="empty">沒有課</p>'}</div>`;
+      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}"><small>${esc(s.type).replace('-','<br>')}</small><span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ 已選':t}</span></button>`}).join('')||'<p class="empty">沒有課</p>'}</div>`;
   }
   $('#days').innerHTML=days;$('#grid').innerHTML=grid;dock();
 }
-function total(){const a=slots.filter(s=>picked.has(s.id));let t=a.reduce((x,s)=>x+price(s),0);if(a.length>=10)t=Math.round(t*.95);return[a,t]}
-function dock(){const[a,t]=total();$('#cc').textContent=a.length?` (${a.length})`:'';$('#dock').hidden=!a.length;
-  $('#sum').textContent=`已選 ${a.length} 堂・學費 NT$${t.toLocaleString()}（場地費另計）${a.length>=10?'・已打 95 折':`・再 ${10-a.length} 堂打 95 折`}`}
+function total(){const a=slots.filter(s=>picked.has(s.id)),ten=a.filter(s=>!isPk(s));const r=ten.length>=10?.95:1;   // 匹克球不算 95 折
+  const t=a.reduce((x,s)=>x+(isPk(s)?price(s):Math.round(price(s)*r)),0);return[a,t,ten.length]}
+function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.length})`:'';$('#dock').hidden=!a.length;
+  $('#sum').textContent=`已選 ${a.length} 堂・學費 NT$${t.toLocaleString()}（場地費另計）${ten>=10?'・網球課已打 95 折':ten?`・網球課再 ${10-ten} 堂打 95 折`:''}`}
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
 function detail(s){const[t,c,open]=state(s);
   show(`<h2>${esc(s.type)}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div>
@@ -183,7 +218,7 @@ function form(){const[a,t]=total();
   <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off" value="${esc(formVals.nm||'')}"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off" value="${esc(formVals.ph||'')}">
   <div class="row"><button type="button" class="btn" data-cart>返回購物車</button><button class="main" id="send">${dupPaid.size?'確認送出':'送出報名'}</button></div></form>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(d.rmf){formVals={nm:$('#nm').value,ph:$('#ph').value};picked.delete(d.rmf);dupPaid.delete(d.rmf);render();if(picked.size)form();else{dupPaid.clear();dlg.close()}}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){week--;sel=0;render()}else if(b.id==='next'){week++;sel=0;render()}
+  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(d.rmf){formVals={nm:$('#nm').value,ph:$('#ph').value};picked.delete(d.rmf);dupPaid.delete(d.rmf);render();if(picked.size)form();else{dupPaid.clear();dlg.close()}}else if(d.ph){show(`<img class="big" src="${esc(d.ph)}" alt=""><div class="row"><button class="main" data-close>關閉</button></div>`)}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){week--;sel=0;render()}else if(b.id==='next'){week++;sel=0;render()}
   else if(b.id==='now'){week=0;sel=(today.getDay()+6)%7;render()}
   else if(d.f){filter=d.f;render()}else if(d.d){sel=+d.d;render();}
   else if(d.id)detail(slots.find(s=>s.id===d.id));
@@ -198,10 +233,10 @@ if(DEMO){
   const demoSlots=[];
   // 從今天起 4 週，每天都有課：平日 3 堂、週末 4 堂，大多可報名
   for(let k=0;k<28;k++){const d=add(today,k),wd=(d.getDay()+6)%7;
-    const list=wd>=5?[['08:00','小班','4 號場',4],['09:30','小班','5 號場',3],['15:00','一對一','借用場地',1],['16:30','小班','6 號場',2]]
+    const list=wd>=5?[['08:00','小班','4 號場',4],['09:30','小班','5 號場',3],['13:30','匹克球-體驗團','借用場地',8],['15:00','一對一','借用場地',1],['16:30','小班','6 號場',2]]
                     :[['06:30','一對一','5 號場',1],['19:00','小班','4 號場',4],['20:00','小班','6 號場',3]];
     list.forEach((r,i)=>{const n=(k*3+i*5)%9, paid=n===8?r[3]:Math.min(r[3]-1,n%3);
-      demoSlots.push({id:`demo${k}-${i}`,date:iso(d),time:r[0],min:60,type:r[1],court:r[2],cap:r[3],paid:Math.max(0,paid),off:k===5&&i===1,price:r[1]==='小班'?550:1000})})}
+      demoSlots.push({id:`demo${k}-${i}`,date:iso(d),time:r[0],min:60,type:r[1],court:r[2],cap:r[3],paid:Math.max(0,paid),off:k===5&&i===1,price:r[1]==='小班'?550:r[1].startsWith('匹克球')?500:1000})})}
   const mine=[];
   const sample=o=>({orderId:'demo0001',date:iso(add(mon,7)),time:'19:00',type:'小班',court:'4 號場',off:false,fee:550,...o});
   window.fetch=async(url,opt)=>{
