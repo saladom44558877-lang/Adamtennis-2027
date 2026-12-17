@@ -261,7 +261,7 @@ select.mode{margin-top:4px;font:inherit;font-size:13px;padding:3px 6px;border:1p
 </style>
 <div class="days" id="days"></div>
 <div class="grid" id="grid"></div>
-<p class="legend" id="legend" hidden><span class="k sm"></span>小班 <span class="k one"></span>一對一<span id="lgpk"> <span class="k pk"></span>匹克球</span>・<span class="k dot"></span>可申請一對一・淡色＝額滿或已截止・點日期看那一週</p>
+<p class="legend" id="legend" hidden><span class="k sm"></span>團體班 <span class="k one"></span>一對一<span id="lgpk"> <span class="k pk"></span>匹克球</span>・<span class="k dot"></span>可申請一對一・淡色＝額滿或已截止・點日期看那一週</p>
 </div>
 </main>
 <style>
@@ -314,6 +314,7 @@ const state=s=>{const at=new Date(s.iso+'T'+s.time+':00+08:00');
 let week=0, filter='全部', picked=new Set(), sel=(today.getDay()+6)%7;
 const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`, price=s=>s.price||(String(s.type).startsWith('一對一')?1000:String(s.type).startsWith('一對二')?1200:String(s.type).startsWith('匹克球')?500:550);
 const isPk=s=>String(s.type).startsWith('匹克球');
+const tn=t=>String(t).replace(/^(小班|團體班)/,'團體班'), isGrp=t=>/^(小班|團體班)/.test(String(t));   // 試算表寫「小班」或「團體班」都可以，網頁一律顯示團體班
 // 國定假日（依人事總處 116 年辦公日曆表）：日期:顯示名稱，要增減直接改這裡
 const HOL={'2026-12-25':'行憲紀念','2027-01-01':'元旦','2027-02-04':'小年夜','2027-02-05':'除夕','2027-02-06':'初一','2027-02-07':'初二','2027-02-08':'初三','2027-02-09':'春節補假','2027-02-10':'春節補假',
 '2027-02-28':'228','2027-03-01':'228補假','2027-04-04':'兒童節','2027-04-05':'清明節','2027-04-06':'兒童節補假','2027-04-30':'勞動節補假','2027-05-01':'勞動節',
@@ -325,7 +326,7 @@ const VENUE={zz:{name:'中正河濱網球場',map:'https://maps.app.goo.gl/ZYJNH
   bl:{name:'百齡河濱網球場',map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('百齡河濱網球場')}};
 const venue=s=>String(s.court).startsWith('百齡')?VENUE.bl:VENUE.zz;
 let view='week',mo=0;const m0=new Date(today.getFullYear(),today.getMonth(),1);
-const fbar=()=>{$('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('')};
+const fbar=()=>{$('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f==='小班'?'團體班':f}</button>`).join('')};
 function month(){
   const first=new Date(m0.getFullYear(),m0.getMonth()+mo,1),last=new Date(first.getFullYear(),first.getMonth()+1,0);
   const end=slots.length?slots[slots.length-1].date:today;
@@ -335,9 +336,9 @@ function month(){
   const start=add(first,-((first.getDay()+6)%7)),n=Math.ceil((Math.round((last-start)/864e5)+1)/7)*7;
   let g='';
   for(let k=0;k<n;k++){const d=add(start,k),inM=d.getMonth()===first.getMonth(),wk=weekOf(d),isT=+d===+today;
-    const list=inM?slots.filter(s=>+s.date===+d&&(filter==='全部'||String(s.type).startsWith(filter))):[];
+    const list=inM?slots.filter(s=>+s.date===+d&&(filter==='全部'||(filter==='小班'?isGrp(s.type):String(s.type).startsWith(filter)))):[];
     g+=`<div class="mday ${inM&&hol(d)?'isHol':''} ${inM?'':'out'} ${isT?'today':''} ${d<today?'past':''}">${inM?`<button class="mn" data-wk="${wk}" data-dd="${(d.getDay()+6)%7}" ${wk<0||wk>maxWeek?'disabled':''} aria-label="看 ${fmt(d)} 這一週">${d.getDate()}</button>${hol(d)?`<div class="mhol"><b>放假</b>${hol(d)}</div>`:''}`:''}${list.map(s=>{const[t,c,open]=state(s),ty=String(s.type),kind=isPk(s)?'pk':ty.startsWith('一對')?'one':'sm';
-      return`<button class="mc ${kind} ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${canMode(s)?'free':''}" data-id="${s.id}" aria-label="${fmt(d)} ${s.time} ${esc(ty)} ${picked.has(s.id)?'已選':t}"><span>${s.time}</span><i>${esc(ty.split('-')[0])}</i></button>`}).join('')}</div>`}
+      return`<button class="mc ${kind} ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${canMode(s)?'free':''}" data-id="${s.id}" aria-label="${fmt(d)} ${s.time} ${esc(tn(ty))} ${picked.has(s.id)?'已選':t}"><span>${s.time}</span><i>${esc(tn(ty.split('-')[0]))}</i></button>`}).join('')}</div>`}
   $('#days').innerHTML=[...W].map(w=>`<div class="day">${w}</div>`).join('');
   $('#grid').className='grid mgrid';$('#grid').innerHTML=g;
   $('#legend').hidden=false;$('#lgpk').hidden=!slots.some(isPk);dock();
@@ -349,13 +350,13 @@ function render(){
   const start=add(mon,week*7);
   $('#range').textContent=`${fmt(start)} – ${fmt(add(start,6))}`;
   $('#prev').disabled=week===0;$('#next').disabled=week>=maxWeek;
-  $('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('');
+  $('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f==='小班'?'團體班':f}</button>`).join('');
   let days='',grid='';
   for(let i=0;i<7;i++){
-    const d=add(start,i), list=slots.filter(s=>+s.date===+d&&(filter==='全部'||String(s.type).startsWith(filter)));
+    const d=add(start,i), list=slots.filter(s=>+s.date===+d&&(filter==='全部'||(filter==='小班'?isGrp(s.type):String(s.type).startsWith(filter))));
     days+=`<div class="day ${+d===+today?'today':''} ${hol(d)?'isHol':''}">${W[i]}<b>${d.getDate()}</b>${hol(d)?holTag(d):list.length?list.length+' 堂':'·'}</div>`;
     grid+=`<div class="col ${i===sel?'sel':''} ${+d===+today?'today':''}" id="col${i}"><div class="dh">${fmt(d)}（${W[i]}）${+d===+today?'・今天':''}</div>${list.map(s=>{const[t,c,open]=state(s);
-      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}">${canMode(s)?`<small class="dd" title="可改成一對一或一對二">${esc(pmode[s.id]||String(s.type).split('-')[0])}<i aria-hidden="true">▾</i></small>${String(s.type).includes('-')?`<small>${esc(String(s.type).split('-').slice(1).join('-'))}</small>`:''}`:`<small>${esc(s.type).replace('-','<br>')}</small>`}<span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用').replace('百齡河濱','百齡'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ '+(pmode[s.id]||'已選'):t}</span></button>`}).join('')||(hol(d)?`<div class="holcard"><b>放假</b><span>${hol(d)}</span></div>`:'<p class="empty">沒有課</p>')}</div>`;
+      return`<button class="cls ${open?'':'off'} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}">${canMode(s)?`<small class="dd" title="可改成一對一或一對二">${esc(pmode[s.id]||tn(String(s.type).split('-')[0]))}<i aria-hidden="true">▾</i></small>${String(s.type).includes('-')?`<small>${esc(String(s.type).split('-').slice(1).join('-'))}</small>`:''}`:`<small>${esc(tn(s.type)).replace('-','<br>')}</small>`}<span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用').replace('百齡河濱','百齡'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ '+(pmode[s.id]||'已選'):t}</span></button>`}).join('')||(hol(d)?`<div class="holcard"><b>放假</b><span>${hol(d)}</span></div>`:'<p class="empty">沒有課</p>')}</div>`;
   }
   $('#days').innerHTML=days;$('#grid').innerHTML=grid;dock();
 }
@@ -365,24 +366,24 @@ function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.leng
   $('#sum').textContent=`已選 ${a.length} 堂・學費 NT$${t.toLocaleString()}（場地費另計）${ten>=10?'・網球課已打 95 折':ten?`・網球課再 ${10-ten} 堂打 95 折`:''}`}
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
 function detail(s){const[t,c,open]=state(s);
-  show(`<h2>${esc(s.type)}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div><p class="vn">📍 ${venue(s).name}　<a href="${venue(s).map}" target="_blank" rel="noopener">地圖</a></p>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）</p>`:''}
+  show(`<h2>${esc(tn(s.type))}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div><p class="vn">📍 ${venue(s).name}　<a href="${venue(s).map}" target="_blank" rel="noopener">地圖</a></p>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）</p>`:''}
   ${s.booked?'':`<div class="facts"><div><span>時長</span><b>${s.min}</b><span>分鐘</span></div><div><span>學費</span><b>${price(s)}</b><span>NT$</span></div><div><span>剩餘名額</span><b>${open?s.cap-s.paid:0}</b><span>位</span></div></div>`}
-  ${canMode(s)?`<div class="modes"><p class="mh">這堂還沒有人報名，可以選上課方式：</p><div class="mseg" role="group" aria-label="上課方式">${[['','小班','NT$550'],['一對一','一對一','NT$1,000'],['一對二','一對二','兩人共 NT$1,200']].map(([v,n,p])=>`<button type="button" data-pm="${v}" data-sid="${s.id}" aria-pressed="${(pmode[s.id]||'')===v}"><b>${n}</b><small>${p}</small></button>`).join('')}</div><p class="note" style="margin:6px 0 0">選一對一或一對二，送出後由教練確認；確認前別人仍可報名這堂，若有其他同學先報名就維持小班。</p></div>`:''}<span class="st ${c}">${t}</span>${s.req?`<p class="holnote bk">有同學申請把這堂改成${esc(s.req)}，教練確認中。你一樣可以報名，訂單會先保留；如果教練同意改成${esc(s.req)}，會再跟你聯絡換課或退費。</p>`:''}${s.booked?'<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。</p>':''}
+  ${canMode(s)?`<div class="modes"><p class="mh">尚無人報名，可預約任意課程</p><div class="mseg" role="group" aria-label="上課方式">${[['','團體班','NT$550'],['一對一','一對一','NT$1,000'],['一對二','一對二','兩人共 NT$1,200']].map(([v,n,p])=>`<button type="button" data-pm="${v}" data-sid="${s.id}" aria-pressed="${(pmode[s.id]||'')===v}"><b>${n}</b><small>${p}</small></button>`).join('')}</div><p class="note" style="margin:6px 0 0">選一對一或一對二，送出後由教練確認；確認前別人仍可報名這堂，若有其他同學先報名就維持團體班。</p></div>`:''}<span class="st ${c}">${t}</span>${s.req?`<p class="holnote bk">有同學申請把這堂改成${esc(s.req)}，教練確認中。你一樣可以報名，訂單會先保留；如果教練同意改成${esc(s.req)}，會再跟你聯絡換課或退費。</p>`:''}${s.booked?'<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。</p>':''}
   <p class="note">場地費 NT$220 由出席者均分。雨天停課退費；事前請假只能改期、不退費，該堂不收場地費。</p>
   <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-pick="${s.id}" ${open?'':'disabled'}>${picked.has(s.id)?'取消選取':'加入選課'}</button></div>`)}
 function cart(){const[a,t]=total();
   if(!a.length){show('<h2>購物車</h2><p class="note">還沒有選課。回到課程表點一堂課，按「加入選課」。</p><div class="row"><button class="main" data-close>回到課程表</button></div>');return}
   const sub=a.reduce((x,s)=>x+price(s),0);
-  show(`<h2>購物車（${a.length} 堂）</h2><ul style="list-style:none;padding:0">${a.map(s=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b><br><span class="note">${esc(s.type)}・${esc(s.court)}・NT$${price(s)}</span>${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・確認後 NT$${MODEP[pmode[s.id]].toLocaleString()}</span>`:''}</span><button class="btn" data-rm="${esc(s.id)}" aria-label="移除 ${fmt(s.date)} ${s.time}">移除</button></li>`).join('')}</ul>
+  show(`<h2>購物車（${a.length} 堂）</h2><ul style="list-style:none;padding:0">${a.map(s=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b><br><span class="note">${esc(tn(s.type))}・${esc(s.court)}・NT$${price(s)}</span>${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・確認後 NT$${MODEP[pmode[s.id]].toLocaleString()}</span>`:''}</span><button class="btn" data-rm="${esc(s.id)}" aria-label="移除 ${fmt(s.date)} ${s.time}">移除</button></li>`).join('')}</ul>
   <p>學費小計 NT$${sub.toLocaleString()}${a.length>=10?`<br>95 折後 NT$${t.toLocaleString()}`:`<br><span class="note">再 ${10-a.length} 堂打 95 折</span>`}<br><span class="note">場地費另計</span></p>
   <div class="row"><button class="btn" data-close>繼續選課</button><button class="main" id="checkout">填資料報名</button></div>`)}
 let dupPaid=new Set(), dupNames={}, formVals={}, pmode={};
-const canMode=s=>String(s.type).startsWith('小班')&&!s.taken&&!s.req&&state(s)[2];   // 還沒有人報名的小班，可以申請一對一、一對二
+const canMode=s=>isGrp(s.type)&&!s.taken&&!s.req&&state(s)[2];   // 還沒有人報名的小班，可以申請一對一、一對二
 const MODEP={'':550,'一對一':1000,'一對二':1200};
 const modesNow=()=>{const m={};Object.entries(pmode).forEach(([id,v])=>{if(v&&picked.has(id))m[id]=v});return m};
 document.addEventListener('change',e=>{if(e.target.classList.contains('mode')){const n=$('#modenote');if(n)n.hidden=!Object.keys(modesNow()).length}});
 function form(){const[a,t]=total();
-  show(`<h2>確認報名</h2>${dupPaid.size?'<p class="dupnote">標示的課你之前已經報名並繳費了。不需要的話請按「移除」；如果要再報一次（例如幫家人報名），直接按「確認送出」。</p>':''}<ul class="flist">${a.map(s=>`<li><span>${fmt(s.date)} ${s.time} ${esc(s.type)}・${esc(s.court)}${dupPaid.has(s.id)?`<br><span class="st bad">你已使用「${esc(dupNames[s.id]||formVals.nm||'')}」的名字報名並繳費</span>`:''}${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・確認後 NT$${MODEP[pmode[s.id]].toLocaleString()}</span>`:''}</span>${dupPaid.has(s.id)?`<button type="button" class="btn sm" data-rmf="${esc(s.id)}">移除</button>`:''}</li>`).join('')}</ul><b>學費 NT$${t.toLocaleString()}</b><div class="note">場地費另計；繳費後才保留名額。</div><p class="modenote" id="modenote" ${a.some(s=>pmode[s.id])?'':'hidden'}>想改一對一或一對二的課，要等教練確認那堂沒有其他同學才能改。確認後教練會通知新的金額，<b>請等教練通知再轉帳</b>。</p>
+  show(`<h2>確認報名</h2>${dupPaid.size?'<p class="dupnote">標示的課你之前已經報名並繳費了。不需要的話請按「移除」；如果要再報一次（例如幫家人報名），直接按「確認送出」。</p>':''}<ul class="flist">${a.map(s=>`<li><span>${fmt(s.date)} ${s.time} ${esc(tn(s.type))}・${esc(s.court)}${dupPaid.has(s.id)?`<br><span class="st bad">你已使用「${esc(dupNames[s.id]||formVals.nm||'')}」的名字報名並繳費</span>`:''}${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・確認後 NT$${MODEP[pmode[s.id]].toLocaleString()}</span>`:''}</span>${dupPaid.has(s.id)?`<button type="button" class="btn sm" data-rmf="${esc(s.id)}">移除</button>`:''}</li>`).join('')}</ul><b>學費 NT$${t.toLocaleString()}</b><div class="note">場地費另計；繳費後才保留名額。</div><p class="modenote" id="modenote" ${a.some(s=>pmode[s.id])?'':'hidden'}>想改一對一或一對二的課，要等教練確認那堂沒有其他同學才能改。確認後教練會通知新的金額，<b>請等教練通知再轉帳</b>。</p>
   <form id="f"><label for="nm">姓名</label><input id="nm" required autocomplete="off" value="${esc(formVals.nm||'')}"><label for="ph">手機或 LINE ID</label><input id="ph" required autocomplete="off" value="${esc(formVals.ph||'')}">
   <div class="row"><button type="button" class="btn" data-cart>返回購物車</button><button class="main" id="send">${dupPaid.size?'確認送出':'送出報名'}</button></div></form>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -425,7 +426,7 @@ if(DEMO){
       const pd=body.ids.filter(id=>paidMine.includes(id));
       if(pd.length&&!body.confirmDup){await 0;return{json:async()=>({ok:false,paidDup:pd,paidNames:Object.fromEntries(pd.map(id=>[id,'王小明'])),error:'有課程你已經報名並繳費了'})}}
       const rate=ch.length>=10?.95:1;
-      const md=Object.fromEntries(Object.entries(body.modes||{}).filter(([id])=>{const x=demoSlots.find(s=>s.id===id);return x&&!x.taken&&!x.req}));ch.forEach(c=>mine.push({k,orderId:'demo'+(1000+mine.length),date:c.date,time:c.time,type:c.type,court:c.court,off:c.off,fee:Math.round(c.price*rate),status:'待確認',req:c.type.startsWith('小班')&&md[c.id]||''}));
+      const md=Object.fromEntries(Object.entries(body.modes||{}).filter(([id])=>{const x=demoSlots.find(s=>s.id===id);return x&&!x.taken&&!x.req}));ch.forEach(c=>mine.push({k,orderId:'demo'+(1000+mine.length),date:c.date,time:c.time,type:c.type,court:c.court,off:c.off,fee:Math.round(c.price*rate),status:'待確認',req:isGrp(c.type)&&md[c.id]||''}));
       out={ok:true,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'},orderId:'ORD-'+iso(today).replace(/-/g,'')+'-'+(1000+mine.length),total:ch.reduce((t,c)=>t+Math.round(c.price*rate),0),duplicates:[],requested:Object.keys(md).length};
     }
     return{json:async()=>out};
@@ -436,7 +437,7 @@ function done(r,chosen,who,contact,modes={}){const asked=Object.keys(modes).leng
   dlg.innerHTML=`<div class="ok-mark" aria-hidden="true">✓</div><h2 style="text-align:center">報名完成！</h2>
   <p style="text-align:center;margin:0 0 12px">${esc(who)}，已收到你的報名</p>
   ${r.orderId?`<div class="oid">訂單編號<b>${esc(r.orderId)}</b></div>`:''}
-  <ul class="dlist">${chosen.map(s=>`<li><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b>　${esc(s.type)}・${esc(s.court)}${modes[s.id]?`<br><span class="st wt">申請${esc(modes[s.id])}・教練確認中</span>`:''}</li>`).join('')}</ul>
+  <ul class="dlist">${chosen.map(s=>`<li><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b>　${esc(tn(s.type))}・${esc(s.court)}${modes[s.id]?`<br><span class="st wt">申請${esc(modes[s.id])}・教練確認中</span>`:''}</li>`).join('')}</ul>
   <p class="tot">共 ${chosen.length} 堂・學費 NT$${Number(r.total).toLocaleString()}<span class="note">（場地費另計）</span></p>
   ${r.bank&&asked?`<div class="pay"><b>請等教練確認後再轉帳</b><p class="note" style="margin:6px 0">你有 ${asked} 堂申請改成一對一或一對二。教練確認後會用 LINE 通知最後的金額，收到通知再轉帳就好。</p>
     <div class="pr"><span>銀行</span><b>${esc(r.bank.name)}</b></div>
@@ -476,7 +477,7 @@ function orderCards(lines){
     const live=ls.filter(l=>l.status!=='已取消'&&l.status!=='已退費'), due=ls.filter(l=>l.status==='待確認');
     const sum=a=>a.reduce((t,l)=>t+Number(l.fee),0).toLocaleString();
     return`<div class="ocard"><div class="ohead"><span>訂單 <b>${esc(id)}</b></span>${one?`<span class="st ${cls(one)}">${esc(one==='已繳費✅'?'已繳費':one)}</span>`:''}</div>
-      <ul class="olines">${ls.map(l=>`<li><span><b>${md(l.date)} ${esc(l.time)}</b>${l.off?' <span class="st cx">停課</span>':''}<br><small>${esc(l.type)}・${esc(l.court)}</small>${l.req==='一對一'||l.req==='一對二'?` <span class="st wt">申請${esc(l.req)}・確認中</span>`:/婉拒/.test(l.req||'')?' <span class="st cx">維持團體班</span>':''}</span><span class="r">NT$${Number(l.fee).toLocaleString()}${st.length>1?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}</span></li>`).join('')}</ul>
+      <ul class="olines">${ls.map(l=>`<li><span><b>${md(l.date)} ${esc(l.time)}</b>${l.off?' <span class="st cx">停課</span>':''}<br><small>${esc(tn(l.type))}・${esc(l.court)}</small>${l.req==='一對一'||l.req==='一對二'?` <span class="st wt">申請${esc(l.req)}・確認中</span>`:/婉拒/.test(l.req||'')?' <span class="st cx">維持團體班</span>':''}</span><span class="r">NT$${Number(l.fee).toLocaleString()}${st.length>1?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}</span></li>`).join('')}</ul>
       ${ls.some(l=>l.req==='一對一'||l.req==='一對二')?'<p class="modenote" style="margin:6px 0">這張訂單有申請一對一／一對二的課，請等教練通知金額再轉帳。</p>':''}<div class="ofoot">共 ${live.length} 堂・合計 NT$${sum(live)}${due.length&&due.length<live.length?`<span class="due">・待繳 NT$${sum(due)}</span>`:''}</div></div>`}).join('');
 }
 function lookupForm(){
