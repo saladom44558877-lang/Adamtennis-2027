@@ -53,7 +53,7 @@ dialog label{display:block;margin-top:6px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .seg button{background:var(--card);border:0;padding:5px 12px;font-size:14px}
 .seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed="true"].go{background:var(--ok);color:#fff}.seg button[aria-pressed="true"].lv{background:var(--wait);color:#fff}
+.seg button[aria-pressed="true"].go{background:var(--ok);color:#fff}.seg button[aria-pressed="true"].lv{background:var(--wait);color:#fff}.seg button[aria-pressed="true"].rf{background:var(--bad);color:#fff}
 .feel{display:inline-flex;align-items:center;gap:4px;font-size:14px}.feel input{width:18px;height:18px;accent-color:var(--accent)}
 .feel.off{opacity:.4}
 .walk{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
@@ -94,7 +94,7 @@ dialog label{display:block;margin-top:6px}
   </div>
 
   <div id="v-remind" hidden>
-    <div class="bar"><button class="btn" data-day="0">今天</button><button class="btn" data-day="1">明天</button><input type="date" id="pick" aria-label="選擇日期"></div>
+    <div class="bar"><button class="btn" data-next>下一堂</button><button class="btn" data-day="0">今天</button><button class="btn" data-day="1">明天</button><input type="date" id="pick" aria-label="選擇日期"></div>
     <div id="rlist"></div>
   </div>
 </section>
@@ -320,31 +320,42 @@ async function loadAttend(iso){aDay=iso;$('#apick').value=iso;
   try{const r=await api({action:'admin_day',date:iso});aCs=r.classes.filter(c=>!c.off);courtFee=r.courtFee||220;
     aCs.forEach(c=>{c.walkins=(c.walkins||[]).map(w=>({...w,walk:1}))});renderAttend()}
   catch(e){$('#alist').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
-function attRow(p,ci,k,i){const leave=p.attend==='請假';
+const noFee=a=>a==='請假'||a==='已退費';   // 請假、已退費都不收場地費
+function attRow(p,ci,k,i){const leave=noFee(p.attend);
   return`<div class="att"><span><b>${esc(p.name)}</b>${p.walk?'<span class="tw">臨時加課</span>':p.status!==PAID?` <span class="st s-wait">${esc(p.status)}</span>`:''}</span>
     <span style="display:inline-flex;gap:10px;align-items:center">
-      <span class="seg"><button class="go" data-att="${ci}|${k}|${i}" data-v="已到" aria-pressed="${p.attend==='已到'}">已到</button><button class="lv" data-att="${ci}|${k}|${i}" data-v="請假" aria-pressed="${leave}">請假</button></span>
+      <span class="seg"><button class="go" data-att="${ci}|${k}|${i}" data-v="已到" aria-pressed="${p.attend==='已到'}">已到</button><button class="lv" data-att="${ci}|${k}|${i}" data-v="請假" aria-pressed="${p.attend==='請假'}">請假</button><button class="rf" data-att="${ci}|${k}|${i}" data-v="已退費" aria-pressed="${p.attend==='已退費'}">已退費</button></span>
       <label class="feel ${leave?'off':''}"><input type="checkbox" class="feecb" data-p="${ci}|${k}|${i}" ${p.fee?'checked':''} ${leave?'disabled':''}>場地費</label>
       ${p.walk?`<button class="btn" style="padding:3px 10px;font-size:13px" data-walkdel="${ci}|${i}">移除</button>`:''}
     </span></div>`}
 function renderAttend(){const cs=aCs||[];
   $('#alist').innerHTML=`<p class="meta">${md2(aDay)}　共 ${cs.length} 堂課。勾選後會自動儲存到「出席」工作表。</p>`+(cs.length?cs.map((c,ci)=>{
-    const all=[...c.students,...c.walkins], came=all.filter(p=>p.attend==='已到').length, leave=all.filter(p=>p.attend==='請假').length, paid=all.filter(p=>p.fee).length;
+    const all=[...c.students,...c.walkins], came=all.filter(p=>p.attend==='已到').length, leave=all.filter(p=>p.attend==='請假').length, refund=all.filter(p=>p.attend==='已退費').length, paid=all.filter(p=>p.fee).length;
     return`<div class="card"><div class="head"><div><div class="nm">${esc(c.time)}-${esc(c.end)}　${esc(label(c.type))}</div>
-      <div class="meta">${esc(c.court)}｜應到 ${c.students.length} 位・已到 ${came} 位・請假 ${leave} 位${c.walkins.length?`・臨時 ${c.walkins.length} 位`:''}</div>
+      <div class="meta">${esc(c.court)}｜應到 ${c.students.length} 位・已到 ${came} 位・請假 ${leave} 位${refund?`・已退費 ${refund} 位`:''}${c.walkins.length?`・臨時 ${c.walkins.length} 位`:''}</div>
       <div class="meta">場地費 NT$${courtFee}${came?` ÷ ${came} 人 ≈ 每人 NT$${Math.ceil(courtFee/came)}`:''}・已收 ${paid} 位</div></div></div>
       ${c.students.map((p,i)=>attRow(p,ci,'s',i)).join('')||'<p class="meta">沒有報名的學生</p>'}
       ${c.walkins.map((p,i)=>attRow(p,ci,'w',i)).join('')}
       <div class="walk"><input id="walk${ci}" placeholder="臨時加課學生姓名" aria-label="臨時加課學生姓名"><button class="btn" data-walkadd="${ci}">＋ 加入</button></div></div>`}).join(''):'<p class="empty">這天沒有課</p>');}
 async function saveAtt(ci,p,attend,fee){const c=aCs[ci],prev={attend:p.attend,fee:p.fee};
-  p.attend=attend;p.fee=attend==='請假'?false:fee;renderAttend();
+  p.attend=attend;p.fee=noFee(attend)?false:fee;renderAttend();
   try{await api({action:'admin_attend',courseId:c.id,orderId:p.walk?'':p.orderId,name:p.name,attend:p.attend,fee:p.fee})}
   catch(err){Object.assign(p,prev);renderAttend();toast('沒有存到：'+err.message)}}
 
 // ---------- 上課提醒 ----------
 let day=todayISO();
+// 找接下來最近一堂「有學生報名、還沒上完」的課的日期（已取消、已退費不算）
+function nextClassDay(){
+  const now=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Taipei'}).slice(0,16); // YYYY-MM-DD HH:MM
+  let best='';
+  orders.forEach(o=>o.lines.forEach(l=>{
+    if(l.status==='已取消'||l.status==='已退費')return;
+    if(l.date+' '+(l.end||l.time)<=now)return;
+    if(!best||l.date<best)best=l.date}));
+  return best||todayISO()}
 async function loadDay(iso){day=iso;$('#pick').value=iso;
   document.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',todayISO(+b.dataset.day)===iso));
+  {const nb=$('[data-next]');if(nb)nb.setAttribute('aria-pressed',nextClassDay()===iso)}
   $('#rlist').innerHTML='<p class="empty">載入中…</p>';
   try{const r=await api({action:'admin_day',date:iso});const cs=r.classes;
     $('#rlist').innerHTML=`<p class="meta">${md2(iso)}　共 ${cs.length} 堂課、${cs.reduce((t,c)=>t+c.students.length,0)} 位學生</p>`+(cs.length?cs.map((c,i)=>`<div class="card">
@@ -359,7 +370,7 @@ async function loadDay(iso){day=iso;$('#pick').value=iso;
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(['tab-orders','tab-remind','tab-attend'].includes(b.id)){const t=b.id.slice(4);
     ['orders','remind','attend'].forEach(x=>{$('#tab-'+x).setAttribute('aria-selected',x===t);$('#v-'+x).hidden=x!==t});
-    if(t==='remind'&&!loadDay.cs)loadDay(day);if(t==='attend'&&!aCs)loadAttend(aDay)}
+    if(t==='remind'&&!loadDay.cs)loadDay(nextClassDay());if(t==='attend'&&!aCs)loadAttend(aDay)}
   else if(d.aday!==undefined)loadAttend(todayISO(+d.aday));
   else if(d.att!==undefined){const[ci,k,i]=d.att.split('|'),p=(k==='s'?aCs[ci].students:aCs[ci].walkins)[i];saveAtt(+ci,p,p.attend===d.v?'':d.v,p.fee)}
   else if(d.walkadd!==undefined){const inp=$('#walk'+d.walkadd),n=inp.value.trim();if(!n){inp.focus();return}
@@ -381,6 +392,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if('close' in d)$('#dlg').close();
   else if(d.copy){toast(await copy($('#'+d.copy).value)?'已複製，貼到 LINE 傳給學生':'無法自動複製，請長按文字自行複製')}
   else if(d.day!==undefined)loadDay(todayISO(+d.day));
+  else if('next' in d)loadDay(nextClassDay());
   else if(d.rem!==undefined){toast(await copy(remind(loadDay.cs[+d.rem]))?'提醒訊息已複製':'無法自動複製，請展開預覽自行複製')}
   else if(d.names!==undefined){const c=loadDay.cs[+d.names];toast(await copy(c.students.map(s=>`${s.name} ${s.contact}`).join('\n')||'（無學生）')?'學生名單已複製':'無法自動複製')}
 });
@@ -423,7 +435,7 @@ if(/[?&]demo\b/.test(location.search)){
       (m[k]=m[k]||{id:l.courseId,date:l.date,time:l.time,end:l.end,type:l.type,court:l.court,cap:base(l.type)==='一對一'?1:4,off:false,students:[]}).students.push({name:x.name,contact:x.contact,status:l.status,orderId:x.orderId,attend:a.attend||'',fee:!!a.fee})}));
       Object.values(m).forEach(c=>c.walkins=Object.entries(att).filter(([k])=>k.startsWith(c.id+'|W:')).map(([k,v])=>({name:k.split('|W:')[1],attend:v.attend,fee:v.fee})));
       out={ok:true,courtFee:220,classes:Object.values(m).sort((a,c)=>a.time.localeCompare(c.time))}}
-    else if(b.action==='admin_attend'){const k=b.courseId+'|'+(b.orderId||'W:'+b.name);if(b.remove)delete att[k];else att[k]={attend:b.attend,fee:b.attend==='請假'?false:!!b.fee};out={ok:true}}
+    else if(b.action==='admin_attend'){const k=b.courseId+'|'+(b.orderId||'W:'+b.name);if(b.remove)delete att[k];else att[k]={attend:b.attend,fee:(b.attend==='請假'||b.attend==='已退費')?false:!!b.fee};out={ok:true}}
     return{json:async()=>out}};
   $('#pw').placeholder='示範模式密碼：demo';
 }
