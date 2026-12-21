@@ -528,6 +528,27 @@ if(DEMO){
   };
   document.querySelector('h1').insertAdjacentHTML('afterend','<p class="sub"><span class="tag">示範模式</span> 假資料，不會寫入你的試算表。查詢請輸入 0912345678 看範例訂單</p>');
 }
+// ===== 訪客記錄：每次打開網站、切換分頁時，記一筆到試算表「訪客記錄」 =====
+// 專屬連結：index.html?from=jane → 來源記成 jane（之後同一支手機再來也會記成 jane）
+// 教練自己：打開一次 index.html?me 就不再記錄自己；index.html?me=0 恢復記錄
+const VLOG=(()=>{
+  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+  const q=new URLSearchParams(location.search);
+  if(q.has('me'))ls.set('vlog_me',q.get('me')==='0'?null:'1');
+  const from=(q.get('from')||'').trim().slice(0,40);
+  if(from)ls.set('vlog_from',from);
+  let vid=ls.get('vlog_id');
+  if(!vid){vid=Math.random().toString(36).slice(2,10);ls.set('vlog_id',vid)}
+  const n=+(ls.get('vlog_n')||0)+1;ls.set('vlog_n',String(n));
+  const ua=navigator.userAgent,dev=(/Line\//i.test(ua)?'LINE 內建瀏覽器':/FBAN|FBAV|Instagram/i.test(ua)?'FB/IG 內建瀏覽器':/Mobi|Android|iPhone|iPad/i.test(ua)?'手機':'電腦');
+  let ref='';try{ref=document.referrer&&new URL(document.referrer).host!==location.host?document.referrer:''}catch(e){}
+  const seen=new Set();
+  return page=>{
+    if(DEMO||ls.get('vlog_me')||seen.has(page))return;
+    seen.add(page);
+    try{fetch(API,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({action:'visit',vid,from:from||ls.get('vlog_from')||'',page,dev,ref,n})}).catch(()=>{})}catch(e){}
+  };
+})();
 function done(r,chosen,who,contact,modes={}){const asked=r.requested!=null?r.requested:Object.keys(modes).length;if(!asked)modes={};
   dlg.innerHTML=`<div class="ok-mark" aria-hidden="true">✓</div><h2 style="text-align:center">報名完成！${E('Booking received!')}</h2>
   <p style="text-align:center;margin:0 0 12px">${esc(who)}，已收到你的報名${E(`Thanks, ${esc(who)}. We got your booking.`)}</p>
@@ -559,7 +580,7 @@ async function load(jump){
   }catch(e){$('#msg').innerHTML='課表載入失敗。'+EI('Could not load the schedule.')+' <button class="btn" id="retry">重新載入'+EI('Retry')+'</button>'}
   render();
 }
-function tab(){const h=location.hash,v=h==='#coach'?'coach':h==='#price'?'price':'schedule',c=v!=='schedule';
+function tab(){const h=location.hash,v=h==='#coach'?'coach':h==='#price'?'price':'schedule',c=v!=='schedule';VLOG({schedule:'課程表',price:'價格',coach:'教練介紹'}[v]);
   $('#view-coach').hidden=v!=='coach';$('#view-price').hidden=v!=='price';$('#view-classes').hidden=c;$('#dock').style.display=c?'none':'';
   ['schedule','price','coach'].forEach(k=>$('#t-'+k).removeAttribute('aria-current'));$('#t-'+v).setAttribute('aria-current','page')}
 addEventListener('hashchange',tab);
