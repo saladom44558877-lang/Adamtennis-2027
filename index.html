@@ -409,6 +409,8 @@ const mon=new Date(today);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
 const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const API='https://script.google.com/macros/s/AKfycbynLjLLp70clBey3Em7mpRDzInwxPqHd8orjn5B4E86vMyPiaHcvTJNcoTHnHQED2yjdQ/exec';
 let slots=[], maxWeek=0;
+const BACK=4;              // 至少可以往回看幾週；課表有更早的課時，會一直到最早那堂
+let minWeek=-BACK, minMo=0;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const weekOf=d=>Math.floor(Math.round((d-mon)/864e5)/7);
 const state=s=>{const at=new Date(s.iso+'T'+s.time+':00+08:00');
@@ -438,13 +440,13 @@ function month(){
   const first=new Date(m0.getFullYear(),m0.getMonth()+mo,1),last=new Date(first.getFullYear(),first.getMonth()+1,0);
   const end=slots.length?slots[slots.length-1].date:today;
   $('#range').textContent=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  $('#prev').disabled=mo===0;$('#next').disabled=last>=end;$('#prev').ariaLabel='上個月';$('#next').ariaLabel='下個月';
+  $('#prev').disabled=mo<=minMo;$('#next').disabled=last>=end;$('#prev').ariaLabel='上個月';$('#next').ariaLabel='下個月';
   fbar();
   const start=add(first,-((first.getDay()+6)%7)),n=Math.ceil((Math.round((last-start)/864e5)+1)/7)*7;
   let g='';
   for(let k=0;k<n;k++){const d=add(start,k),inM=d.getMonth()===first.getMonth(),wk=weekOf(d),isT=+d===+today;
     const list=inM?slots.filter(s=>+s.date===+d&&(filter==='全部'||(filter==='小班'?isGrp(s.type):String(s.type).startsWith(filter)))):[];
-    g+=`<div class="mday ${inM&&hol(d)?'isHol':''} ${inM?'':'out'} ${isT?'today':''} ${d<today?'past':''}">${inM?`<button class="mn" data-wk="${wk}" data-dd="${(d.getDay()+6)%7}" ${wk<0||wk>maxWeek?'disabled':''} aria-label="看 ${fmt(d)} 這一週">${d.getDate()}</button>${hol(d)?`<div class="mhol"><b>放假</b>${hol(d)}</div>`:''}${offDay(list)}`:''}${list.map(s=>{const[t,c,open]=state(s),ty=String(s.type),kind=isPk(s)?'pk':ty.startsWith('一對')?'one':'sm';
+    g+=`<div class="mday ${inM&&hol(d)?'isHol':''} ${inM?'':'out'} ${isT?'today':''} ${d<today?'past':''}">${inM?`<button class="mn" data-wk="${wk}" data-dd="${(d.getDay()+6)%7}" ${wk<minWeek||wk>maxWeek?'disabled':''} aria-label="看 ${fmt(d)} 這一週">${d.getDate()}</button>${hol(d)?`<div class="mhol"><b>放假</b>${hol(d)}</div>`:''}${offDay(list)}`:''}${list.map(s=>{const[t,c,open]=state(s),ty=String(s.type),kind=isPk(s)?'pk':ty.startsWith('一對')?'one':'sm';
       return`<button class="mc ${kind} ${open?'':'off'} ${s.off?'stop':''} ${picked.has(s.id)?'picked':''} ${canMode(s)?'free':''}" data-id="${s.id}" aria-label="${fmt(d)} ${s.time} ${esc(tn(ty))} ${picked.has(s.id)?'已選':t+(s.why?'（'+esc(s.why)+'）':'')}"><span>${s.time}</span><i>${s.off?'停課':esc(tn(ty.split('-')[0]))}</i></button>`}).join('')}</div>`}
   $('#days').innerHTML=[...W].map((w,i)=>`<div class="day">${w}${E(WE[i])}</div>`).join('');
   $('#grid').className='grid mgrid';$('#grid').innerHTML=g;
@@ -456,7 +458,7 @@ function render(){
   $('#grid').className='grid';$('#legend').hidden=true;$('#prev').ariaLabel='上一週';$('#next').ariaLabel='下一週';
   const start=add(mon,week*7);
   $('#range').textContent=`${fmt(start)} – ${fmt(add(start,6))}`;
-  $('#prev').disabled=week===0;$('#next').disabled=week>=maxWeek;
+  $('#prev').disabled=week<=minWeek;$('#next').disabled=week>=maxWeek;
   $('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f==='小班'?'團體班':f}${EI({'全部':'All','小班':'Group','一對一':'Private','匹克球':'Pickleball'}[f]||'')}</button>`).join('');
   let days='',grid='';
   for(let i=0;i<7;i++){
@@ -497,7 +499,7 @@ function form(){const[a,t]=total();
   <form id="f"><label for="nm">姓名${EI('Name')}</label><input id="nm" required autocomplete="off" value="${esc(formVals.nm||'')}"><label for="ph">手機或 LINE ID${EI('Phone or LINE ID')}</label><input id="ph" required autocomplete="off" value="${esc(formVals.ph||'')}">
   <div class="row"><button type="button" class="btn" data-cart>返回購物車${EI('Back')}</button><button class="main" id="send">${dupPaid.size?'確認送出':'送出報名'}${EI('Submit')}</button></div></form>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(d.rmf){formVals={nm:$('#nm').value,ph:$('#ph').value,modes:modesNow()};picked.delete(d.rmf);dupPaid.delete(d.rmf);render();if(picked.size)form();else{dupPaid.clear();dlg.close()}}else if(d.ph){show(`<img class="big" src="${esc(d.ph)}" alt=""><div class="row"><button class="main" data-close>關閉</button></div>`)}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){if(view==='month')mo--;else{week--;sel=0}render()}else if(b.id==='next'){if(view==='month')mo++;else{week++;sel=0}render()}else if(d.v){if(d.v!==view){const ws=add(mon,week*7);if(d.v==='month'){mo=Math.max(0,(ws.getFullYear()-m0.getFullYear())*12+ws.getMonth()-m0.getMonth())}else{week=mo?Math.min(maxWeek,Math.max(0,weekOf(new Date(m0.getFullYear(),m0.getMonth()+mo,1)))):0;sel=0}view=d.v}render()}else if(d.wk!==undefined){view='week';week=+d.wk;sel=+d.dd;render()}
+  if(b.dataset.cp!==undefined){const t=b.dataset.cp;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand('copy')}catch(e2){}x.remove()}b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>b.textContent='複製',1500)}else if(d.rmf){formVals={nm:$('#nm').value,ph:$('#ph').value,modes:modesNow()};picked.delete(d.rmf);dupPaid.delete(d.rmf);render();if(picked.size)form();else{dupPaid.clear();dlg.close()}}else if(d.ph){show(`<img class="big" src="${esc(d.ph)}" alt=""><div class="row"><button class="main" data-close>關閉</button></div>`)}else if(b.id==='seeorder'){const c=b.dataset.c;lookupForm();$('#qc').value=c;lookup()}else if(b.id==='find'){lookupForm()}else if(b.id==='retry'){load(true)}else if(b.id==='prev'){if(view==='month')mo--;else{week--;sel=0}render()}else if(b.id==='next'){if(view==='month')mo++;else{week++;sel=0}render()}else if(d.v){if(d.v!==view){const ws=add(mon,week*7);if(d.v==='month'){mo=Math.max(minMo,(ws.getFullYear()-m0.getFullYear())*12+ws.getMonth()-m0.getMonth())}else{week=mo?Math.min(maxWeek,Math.max(minWeek,weekOf(new Date(m0.getFullYear(),m0.getMonth()+mo,1)))):0;sel=0}view=d.v}render()}else if(d.wk!==undefined){view='week';week=+d.wk;sel=+d.dd;render()}
   else if(b.id==='now'){week=0;mo=0;sel=(today.getDay()+6)%7;render()}
   else if(d.f){filter=d.f;render()}else if(d.d){sel=+d.d;render();}
   else if(d.id)detail(slots.find(s=>s.id===d.id));
@@ -511,12 +513,12 @@ if(DEMO){
   const T=[[0,'19:00','小班','4 號場',4,1],[1,'06:30','一對一','5 號場',1,0],[2,'20:00','小班','借用場地',4,4],[3,'18:30','一對一','6 號場',1,1],
            [4,'19:00','小班','4 號場',3,2],[5,'08:00','小班','4 號場',4,0],[5,'09:30','小班','5 號場',2,1],[5,'16:00','一對一','借用場地',1,0],[6,'09:00','小班','6 號場',3,0,1],[6,'15:30','小班','4 號場',4,3]];
   const demoSlots=[];
-  // 從今天起 4 週，每天都有課：平日 3 堂、週末 4 堂，大多可報名
-  for(let k=0;k<28;k++){const d=add(today,k),wd=(d.getDay()+6)%7;
+  // 前 2 週到後 4 週，每天都有課：平日 3 堂、週末 4 堂，大多可報名
+  for(let k=-14;k<28;k++){const d=add(today,k),wd=(d.getDay()+6)%7;
     const list=wd>=5?[['08:00','小班','4 號場',4],['09:30','小班','5 號場',3],['13:30','匹克球-體驗團','借用場地',8],['15:00','一對一','借用場地',1],['16:30','小班','6 號場',2]]
                     :[['06:30','一對一','5 號場',1],['19:00','小班','4 號場',4],['20:00','小班','6 號場',3]];
     list.forEach((r,i)=>{const n=(k*3+i*5)%9, paid=n===8?r[3]:Math.min(r[3]-1,n%3);
-      demoSlots.push({id:`demo${k}-${i}`,date:iso(d),time:r[0],min:60,type:r[1],court:r[2],cap:r[3],paid:Math.max(0,paid),off:k===1||(k===5&&i===1),why:k===1?'下雨':k===5&&i===1?'場地問題':'',price:r[1]==='小班'?550:r[1].startsWith('匹克球')?500:1000})})}
+      demoSlots.push({id:`demo${k}-${i}`,date:iso(d),time:r[0],min:60,type:r[1],court:r[2],cap:r[3],paid:Math.max(0,paid),off:k===1||k===-7||(k===5&&i===1),why:k===1||k===-7?'下雨':k===5&&i===1?'場地問題':'',price:r[1]==='小班'?550:r[1].startsWith('匹克球')?500:1000})})}
   const mine=[];
   demoSlots.forEach(s=>s.taken=s.paid>0);
   {const x=demoSlots.find(s=>s.type==='小班'&&s.paid===0&&new Date(s.date+'T'+s.time+':00+08:00')>new Date());if(x)x.req='一對一'}
@@ -587,7 +589,8 @@ async function load(jump){
     const r=await (await fetch(API)).json(); if(!r.ok)throw 0;
     slots=r.slots.map(x=>{const [y,m,d]=x.date.split('-').map(Number);return{...x,iso:x.date,date:new Date(y,m-1,d)}})
       .sort((a,b)=>(a.iso+a.time+a.court).localeCompare(b.iso+b.time+b.court));
-    maxWeek=Math.max(0,...slots.map(s=>weekOf(s.date)));
+    maxWeek=Math.max(0,...slots.map(s=>weekOf(s.date)));minWeek=Math.min(-BACK,...slots.map(s=>weekOf(s.date)));
+    {const f=add(mon,minWeek*7);minMo=(f.getFullYear()-m0.getFullYear())*12+f.getMonth()-m0.getMonth()}
     picked=new Set([...picked].filter(id=>slots.some(s=>s.id===id&&state(s)[2])));
     Object.keys(pmode).forEach(id=>{const s=slots.find(x=>x.id===id);if(!s||!canMode(s))delete pmode[id]});
     offBox();
