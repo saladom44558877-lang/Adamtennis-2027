@@ -52,21 +52,39 @@ dialog label{display:block;margin-top:6px}
 .att{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .seg button{background:var(--card);border:0;padding:5px 12px;font-size:14px}
-.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"].go2{background:var(--accent);color:#fff}.seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"].go{background:var(--ok);color:#fff}.seg button[aria-pressed="true"].lv{background:var(--wait);color:#fff}.seg button[aria-pressed="true"].rf{background:var(--bad);color:#fff}
 .feel{display:inline-flex;align-items:center;gap:4px;font-size:14px}.feel input{width:18px;height:18px;accent-color:var(--accent)}
 .feel.off{opacity:.4}
 .walk{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
-.walk input{flex:1;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
+.walk .btn{white-space:nowrap}.walk input{min-width:0;flex:1;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
 .tw{font-size:11px;background:#f2e4b0;border-radius:4px;padding:0 5px;margin-left:4px}
 #econfirm{background:#fbe9de;border-radius:10px;padding:10px 12px;margin-top:8px}#econfirm ul{margin:4px 0;padding-left:18px}
 .stu{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+/* 停課欠課 */
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top h1{margin:0}
+.tabs{overflow-x:auto}.tabs button{white-space:nowrap}
+.cnt{display:inline-block;min-width:19px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--bad);color:#fff;font-size:12px;line-height:19px;text-align:center;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
+.tile b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}.tile small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
+.tile.t-owe b{color:var(--bad)}.tile.t-rf b,.tile.t-mk b{color:var(--ok)}
+.tile[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.ow{padding:10px 0;border-top:1px solid var(--line)}.ow .l1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ow .acts{margin-top:6px}.ow .btn{padding:4px 12px;font-size:14px}
+.s-owe{background:var(--bad);color:#fff;font-weight:700}
+.offbar{border:1px solid var(--bad);color:var(--bad);background:var(--card);border-radius:999px;padding:6px 14px}
+.note1{background:var(--waitbg);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.pickc{display:flex!important;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);margin:0!important}.pickc input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+.why{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.two label,.full{min-width:0}.two input,.full input{width:100%}
+@media (max-width:480px){.tabs{gap:14px}.tile{padding:8px 9px}.tile b{font-size:22px}}
 #login{max-width:360px;margin:60px auto}
 #login input{width:100%;margin:8px 0}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>2027網球班教練後台</h1>
+<div class="top"><h1>2027網球班教練後台</h1><button class="btn" id="logout" hidden>登出</button></div>
 <p class="sub" id="demoNote" hidden><span class="tag">示範模式</span> 假資料，不會改到你的試算表</p>
 
 <section id="login" hidden>
@@ -79,7 +97,7 @@ dialog label{display:block;margin-top:6px}
     <button role="tab" id="tab-orders" aria-selected="true">訂單管理</button>
     <button role="tab" id="tab-remind" aria-selected="false">上課提醒</button>
     <button role="tab" id="tab-attend" aria-selected="false">每日登記</button>
-    <span style="flex:1"></span><button class="btn" id="logout" style="margin:4px 0">登出</button>
+    <button role="tab" id="tab-off" aria-selected="false">停課欠課<span class="cnt" id="owedN" hidden></span></button>
   </div>
 
   <div id="v-orders">
@@ -89,8 +107,15 @@ dialog label{display:block;margin-top:6px}
   </div>
 
   <div id="v-attend" hidden>
-    <div class="bar"><button class="btn" data-anext>下一堂</button><button class="btn" data-aday="-1">昨天</button><button class="btn" data-aday="0">今天</button><input type="date" id="apick" aria-label="選擇登記日期"></div>
+    <div class="bar"><button class="btn" data-anext>下一堂</button><button class="btn" data-aday="-1">昨天</button><button class="btn" data-aday="0">今天</button><input type="date" id="apick" aria-label="選擇登記日期"><button class="offbar" id="offday">🌧 登記停課</button></div>
     <div id="alist"></div>
+  </div>
+
+  <div id="v-off" hidden>
+    <div class="tiles" id="otiles"></div>
+    <div class="bar"><span class="seg" id="oview"><button data-ov="date" class="go2" aria-pressed="true">依日期</button><button data-ov="stu" class="go2" aria-pressed="false">依學生</button></span><button class="btn" data-ofs="全部" id="oall">全部</button><button class="btn" id="oadd">＋ 手動新增</button><button class="btn" id="oreload">重新整理</button></div>
+    <div class="bar"><input type="search" id="oq" placeholder="搜尋姓名、電話、日期（例如 1/13）或原因" aria-label="搜尋停課欠課" style="flex:1;min-width:200px"></div>
+    <div id="offlist"><p class="empty">載入中…</p></div>
   </div>
 
   <div id="v-remind" hidden>
@@ -129,8 +154,9 @@ let KEY='', orders=[], slots=[], ofilter='待確認';
 try{KEY=sessionStorage.getItem('adminKey')||''}catch(e){}
 
 // ---------- 文字範本 ----------
+const due1=l=>l.status==='待確認'&&!l.off;   // 真的要繳費的課（停課的不算）
 function bill(o){
-  const ls=o.lines.filter(l=>l.status==='待確認').sort(   // 只列還沒繳費的課
+  const ls=o.lines.filter(due1).sort(   // 只列還沒繳費的課，停課的不列
     (a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const levels=[...new Set(ls.map(l=>level(l.type)).filter(Boolean))].join('、')||bn(base(ls[0]?.type||''));
   const cnt={};ls.forEach(l=>{const b=base(l.type);cnt[b]=(cnt[b]||0)+1});
@@ -216,32 +242,34 @@ async function copy(text){
 }
 
 // ---------- 登入 ----------
-function logout(msg){KEY='';try{sessionStorage.removeItem('adminKey')}catch(e){}$('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||''}
+function logout(msg){KEY='';try{sessionStorage.removeItem('adminKey')}catch(e){}$('#app').hidden=true;$('#logout').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||''}
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();KEY=$('#pw').value;$('#lerr').textContent='登入中…';
-  try{await loadOrders();try{sessionStorage.setItem('adminKey',KEY)}catch(e){}$('#login').hidden=true;$('#app').hidden=false;$('#lerr').textContent=''}
+  try{await loadOrders();try{sessionStorage.setItem('adminKey',KEY)}catch(e){}$('#login').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;$('#lerr').textContent=''}
   catch(err){$('#lerr').textContent=err.message}});
 $('#logout').onclick=()=>logout('已登出');
 
 // ---------- 訂單管理 ----------
-const statusOf=o=>{const s=[...new Set(o.lines.map(l=>l.status))];return s.length===1?s[0]:s.includes('待確認')?'待確認':s.includes(PAID)?PAID:s[0]};
+const stLines=o=>{const a=o.lines.filter(l=>!(l.off&&l.status==='待確認'));return a.length?a:o.lines};   // 停課又沒繳費的課，不影響整張訂單的狀態
+const statusOf=o=>{const s=[...new Set(stLines(o).map(l=>l.status))];return s.length===1?s[0]:s.includes('待確認')?'待確認':s.includes(PAID)?PAID:s[0]};
 const cls=s=>s===PAID?'s-ok':s==='待確認'||s==='部分已繳費'?'s-wait':'s-bad';
-const has=(o,f)=>f==='全部'||(f==='申請中'?o.lines.some(pend):o.lines.some(l=>l.status===f));   // 訂單裡只要有一堂符合，就出現在那個分頁
-const chip=o=>{const s=new Set(o.lines.map(l=>l.status));return s.has(PAID)&&s.has('待確認')?'部分已繳費':statusOf(o)};
-async function loadOrders(){const r=await api({action:'admin_orders'});orders=r.orders;if(r.bank)BANK=r.bank;slots=r.slots||[];renderOrders()}
+const has=(o,f)=>f==='全部'||(f==='申請中'?o.lines.some(pend):o.lines.some(l=>l.status===f&&!(f==='待確認'&&l.off&&stLines(o).length<o.lines.length)));   // 訂單裡只要有一堂符合，就出現在那個分頁
+const chip=o=>{const s=new Set(stLines(o).map(l=>l.status));return s.has(PAID)&&s.has('待確認')?'部分已繳費':statusOf(o)};
+async function loadOrders(){const r=await api({action:'admin_orders'});orders=r.orders;if(r.bank)BANK=r.bank;slots=r.slots||[];setOwedN(r.owed);renderOrders()}
 function renderOrders(){
   const F=['待確認',PAID,'已取消','全部'].concat(orders.some(o=>o.lines.some(pend))?['申請中']:[]);
   $('#ofilters').innerHTML=F.map(f=>`<button class="btn" data-of="${f}" aria-pressed="${f===ofilter}">${f==='已繳費✅'?'已繳費':f} ${orders.filter(o=>has(o,f)).length}</button>`).join('');
   const q=$('#q').value.trim().toLowerCase();
   const list=orders.filter(o=>has(o,ofilter)&&(!q||(o.name+o.contact+o.orderId).toLowerCase().includes(q)));
-  $('#olist').innerHTML=list.length?list.map(o=>{const st=statusOf(o),act=o.lines.filter(l=>l.status!=='已取消'&&l.status!=='已退費');
+  $('#olist').innerHTML=list.length?list.map(o=>{const st=statusOf(o),act=o.lines.filter(l=>l.status!=='已取消'&&l.status!=='已退費'&&!(l.off&&l.status==='待確認')), swp=o.lines.filter(live), offDue=o.lines.filter(l=>l.off&&l.status==='待確認');
     return`<div class="card"><div class="head"><div><div class="nm">${esc(o.name)}</div><div class="meta">${esc(o.contact)}・${esc(o.orderId)}・${esc(o.created)}</div></div><span class="st ${cls(chip(o))}">${esc(chip(o))}</span></div>
-    <ul class="ls">${[...o.lines].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(l=>`<li>${md2(l.date)} ${esc(l.time)}-${esc(l.end)} ${esc(label(l.type))} ${esc(l.court)}　<span style="white-space:nowrap">${money(l.fee)}</span>${chip(o)!==l.status?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}${modeHTML(o,l)}</li>`).join('')}</ul>
-    <div class="sum">合計 ${money(act.reduce((t,l)=>t+l.fee,0))}（${act.length} 堂）${(()=>{const due=o.lines.filter(l=>l.status==='待確認');return chip(o)==='部分已繳費'?`<span style="color:var(--wait)">・待繳 ${money(due.reduce((t,l)=>t+l.fee,0))}（${due.length} 堂）</span>`:''})()}</div>
-    <div class="acts">${o.lines.some(l=>l.status===PAID)?`<button class="btn" data-paidmsg="${esc(o.orderId)}">複製報名成功訊息</button>`:''}<button class="btn" data-bill="${esc(o.orderId)}">產生繳費單</button>${act.length?`<button class="btn" data-edit="${esc(o.orderId)}">換課</button>`:''}
-    ${st===PAID?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">改回待確認</button>`
+    <ul class="ls">${[...o.lines].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(l=>`<li>${md2(l.date)} ${esc(l.time)}-${esc(l.end)} ${esc(label(l.type))} ${esc(l.court)}${l.off?` <span class="st s-bad">停課${l.why?'・'+esc(l.why):''}</span>`:''}　<span style="white-space:nowrap">${money(l.fee)}</span>${chip(o)!==l.status?` <span class="st ${cls(l.status)}">${esc(l.status==='已繳費✅'?'已繳費':l.status)}</span>`:''}${modeHTML(o,l)}</li>`).join('')}</ul>
+    <div class="sum">合計 ${money(act.reduce((t,l)=>t+l.fee,0))}（${act.length} 堂）${(()=>{const due=o.lines.filter(due1);return chip(o)==='部分已繳費'?`<span style="color:var(--wait)">・待繳 ${money(due.reduce((t,l)=>t+l.fee,0))}（${due.length} 堂）</span>`:''})()}</div>
+    <div class="acts">${o.lines.some(l=>l.status===PAID)?`<button class="btn" data-paidmsg="${esc(o.orderId)}">複製報名成功訊息</button>`:''}<button class="btn" data-bill="${esc(o.orderId)}">產生繳費單</button>${swp.length?`<button class="btn" data-edit="${esc(o.orderId)}">換課</button>`:''}
+    ${offDue.length&&!o.lines.some(due1)?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="${PAID}">停課那 ${offDue.length} 堂其實有繳費，列入欠課</button>`:''}
+    ${offDue.length===o.lines.length||st==='已退費'?'':st===PAID?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">改回待確認</button>`
       :st==='已取消'?`<button class="btn" data-pay="${esc(o.orderId)}" data-to="待確認">恢復訂單</button>`
       :`<button class="main" data-pay="${esc(o.orderId)}" data-to="${PAID}">${chip(o)==='部分已繳費'?'待繳的也確認已繳費':'確認已繳費'}</button>`}
-    ${st!=='已取消'?`<button class="btn" data-cancel="${esc(o.orderId)}">取消訂單</button>`:''}</div></div>`}).join(''):'<p class="empty">沒有符合的訂單</p>';
+    ${st!=='已取消'&&st!=='已退費'?`<button class="btn" data-cancel="${esc(o.orderId)}">取消訂單</button>`:''}</div></div>`}).join(''):'<p class="empty">沒有符合的訂單</p>';
 }
 function modeHTML(o,l){
   if(/還原/.test(l.req||''))return` <span class="st">${esc(l.req.slice(0,3))}已取消，那堂已改回團體班</span>`;
@@ -261,11 +289,11 @@ async function setMode(b){const d=b.dataset;
   catch(e){toast(e.message);b.disabled=false}}
 async function setPay(id,to,btn){btn.disabled=true;btn.textContent='更新中…';
   try{const r=await api({action:'admin_pay',orderId:id,status:to});
-    toast((r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`)+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回團體班`:''));
-    await loadOrders()}catch(e){toast(e.message);renderOrders()}}
+    toast((r.over&&r.over.length?`已更新，但這些課已超過人數上限：${r.over.join('、')}`:`已更新為「${to==='已繳費✅'?'已繳費':to}」，報名工作表已同步`)+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回團體班`:'')+(r.owedAdded?`。停課的 ${r.owedAdded} 堂已列入欠課`:''));
+    offD=null;await loadOrders()}catch(e){toast(e.message);renderOrders()}}
 function showBill(o){
-  if(!o.lines.some(l=>l.status==='待確認')){$('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2><p>這張訂單沒有待繳費的課，不需要繳費單。</p><div class="row"><button class="main" data-close>好</button></div>`;$('#dlg').showModal();return}
-  const paidN=o.lines.filter(l=>l.status===PAID).length,t=bill(o),pn=o.lines.filter(l=>pend(l)&&l.status==='待確認').length;
+  if(!o.lines.some(due1)){$('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2><p>這張訂單沒有待繳費的課，不需要繳費單。</p><div class="row"><button class="main" data-close>好</button></div>`;$('#dlg').showModal();return}
+  const paidN=o.lines.filter(l=>l.status===PAID).length,t=bill(o),pn=o.lines.filter(l=>pend(l)&&due1(l)).length;
   $('#dlg').innerHTML=`<h2 style="margin:0 0 8px;font-size:18px">繳費單：${esc(o.name)}</h2>${paidN?`<p class="meta" style="margin:0 0 6px">已繳費的 ${paidN} 堂不列入這張繳費單。</p>`:''}${pn?`<p class="meta" style="margin:0 0 6px;color:var(--wait)">⚠️ 有 ${pn} 堂的一對一／一對二申請還沒處理，處理完金額會改變，建議先同意或婉拒再傳繳費單。</p>`:''}<textarea id="bt">${esc(t)}</textarea>
   <div class="row"><button class="btn" data-close>關閉</button><button class="main" data-copy="bt">複製繳費單</button></div>`;$('#dlg').showModal()}
 
@@ -281,11 +309,11 @@ function slotOpts(skip){const mine=new Set((editing?editing.lines.filter(live):[
 const slotText=s=>`${md2(s.date)} ${s.time}${s.end?'-'+s.end:''} ${label(s.type)} ${s.court}`;
 function lineHTML(l){
   return`<div class="eline card" style="margin:8px 0;padding:10px" data-row="${l.row}" data-orig="${esc(l.courseId)}">
-    <div class="meta">原本的課</div><div class="orig">${esc(slotText(l))}</div>
+    <div class="meta">原本的課${l.off?` <span class="st s-bad">停課${l.why?'・'+esc(l.why):''}</span>`:''}</div><div class="orig">${esc(slotText(l))}</div>
     <label class="meta">改成<select class="ecs" style="width:100%;margin-top:2px"><option value="">不更換（維持原本的課）</option>${slotOpts(l.courseId)}</select></label>
     <div class="chg" hidden></div></div>`}
-function showEdit(o){editing=o;const ls=o.lines.filter(live);
-  $('#dlg').innerHTML=`<h2 style="margin:0 0 4px;font-size:18px">換課：${esc(o.name)}</h2><p class="meta" style="margin:0">${esc(o.orderId)}・學費和繳費狀態不會改變</p>
+function showEdit(o,only){editing=o;const ls=o.lines.filter(l=>live(l)&&(!only||l.courseId===only));   // only：安排補課時只列停課那堂
+  $('#dlg').innerHTML=`<h2 style="margin:0 0 4px;font-size:18px">${only?'安排補課':'換課'}：${esc(o.name)}</h2><p class="meta" style="margin:0">${esc(o.orderId)}・學費和繳費狀態不會改變</p>
   <div id="elines">${ls.length?ls.map(lineHTML).join(''):'<p class="empty">這張訂單沒有可以換的課</p>'}</div>
   <p id="eerr" role="alert" style="color:var(--bad)"></p>
   <div class="row"><button class="btn" data-close>不換了</button>${ls.length?'<button class="main" id="esave">確認換課</button>':''}</div>`;
@@ -309,16 +337,16 @@ async function saveEdit(btn){
     btn.dataset.armed=1;btn.textContent='確定，換課';$('#econfirm').scrollIntoView({block:'nearest'});return}
   btn.disabled=true;btn.textContent='換課中…';
   try{const r=await api({action:'admin_swap',orderId:editing.orderId,moves:moves.map(m=>({row:m.row,from:m.orig,to:m.courseId}))});
-    $('#dlg').close();toast((r.over&&r.over.length?`已換課，但這些課已超過人數上限：${r.over.join('、')}`:'已換課，報名工作表已同步')+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回團體班`:''));await loadOrders()}
+    $('#dlg').close();toast((r.over&&r.over.length?`已換課，但這些課已超過人數上限：${r.over.join('、')}`:'已換課，報名工作表已同步')+(r.reverted&&r.reverted.length?`。${r.reverted.join('、')} 已自動改回團體班`:''));offD=null;aCs=null;await loadOrders();refreshOff()}
   catch(err){$('#eerr').textContent=err.message;btn.disabled=false;disarm()}}
 
 // ---------- 每日登記（出席、請假、場地費）----------
 let aDay=todayISO(), aCs=null, courtFee=220;
-async function loadAttend(iso){aDay=iso;$('#apick').value=iso;
+async function loadAttend(iso){loadAttend.on=1;aDay=iso;$('#apick').value=iso;
   document.querySelectorAll('[data-aday]').forEach(b=>b.setAttribute('aria-pressed',todayISO(+b.dataset.aday)===iso));
   {const nb=$('[data-anext]');if(nb)nb.setAttribute('aria-pressed',nextClassDay(true)===iso)}
   $('#alist').innerHTML='<p class="empty">載入中…</p>';
-  try{const r=await api({action:'admin_day',date:iso});aCs=r.classes.filter(c=>!c.off);courtFee=r.courtFee||220;
+  try{const r=await api({action:'admin_day',date:iso});aCs=r.classes;courtFee=r.courtFee||220;
     aCs.forEach(c=>{c.walkins=(c.walkins||[]).map(w=>({...w,walk:1}))});renderAttend()}
   catch(e){$('#alist').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
 const noFee=a=>a==='請假'||a==='已退費';   // 請假、已退費都不收場地費
@@ -330,15 +358,17 @@ function attRow(p,ci,k,i){const leave=noFee(p.attend);
       ${p.walk?`<button class="btn" style="padding:3px 10px;font-size:13px" data-walkdel="${ci}|${i}">移除</button>`:''}
     </span></div>`}
 function renderAttend(){const cs=aCs||[];
-  $('#alist').innerHTML=`<p class="meta">${md2(aDay)}　共 ${cs.length} 堂課。勾選後會自動儲存到「出席」工作表。</p>`+(cs.length?cs.map((c,ci)=>{
+  $('#alist').innerHTML=`<p class="meta">${md2(aDay)}　共 ${cs.length} 堂課${cs.some(c=>c.off)?`（停課 ${cs.filter(c=>c.off).length} 堂）`:''}。勾選後會自動儲存到「出席」工作表。</p>`+(cs.length?cs.map((c,ci)=>{
+    if(c.off)return offCard(c);
     const all=[...c.students,...c.walkins], came=all.filter(p=>p.attend==='已到').length, leave=all.filter(p=>p.attend==='請假').length, refund=all.filter(p=>p.attend==='已退費').length, paid=all.filter(p=>p.fee).length;
     return`<div class="card"><div class="head"><div><div class="nm">${esc(c.time)}-${esc(c.end)}　${esc(label(c.type))}</div>
       <div class="meta">${esc(c.court)}｜應到 ${c.students.length} 位・已到 ${came} 位・請假 ${leave} 位${refund?`・已退費 ${refund} 位`:''}${c.walkins.length?`・臨時 ${c.walkins.length} 位`:''}</div>
-      <div class="meta">場地費 NT$${courtFee}${came?` ÷ ${came} 人 ≈ 每人 NT$${Math.ceil(courtFee/came)}`:''}・已收 ${paid} 位</div></div></div>
+      <div class="meta">場地費 NT$${courtFee}${came?` ÷ ${came} 人 ≈ 每人 NT$${Math.ceil(courtFee/came)}`:''}・已收 ${paid} 位</div></div><button class="offbar" style="padding:4px 12px;font-size:14px;white-space:nowrap" data-offone="${esc(c.id)}">🌧 停課</button></div>
       ${c.students.map((p,i)=>attRow(p,ci,'s',i)).join('')||'<p class="meta">沒有報名的學生</p>'}
       ${c.walkins.map((p,i)=>attRow(p,ci,'w',i)).join('')}
       <div class="walk"><input id="walk${ci}" placeholder="臨時加課學生姓名" aria-label="臨時加課學生姓名"><button class="btn" data-walkadd="${ci}">＋ 加入</button></div></div>`}).join(''):'<p class="empty">這天沒有課</p>');}
-async function saveAtt(ci,p,attend,fee){const c=aCs[ci],prev={attend:p.attend,fee:p.fee};
+async function saveAtt(ci,p,attend,fee){   // 單一學生的「已退費」只記在出席；整堂停課請用「停課」
+  const c=aCs[ci],prev={attend:p.attend,fee:p.fee};
   p.attend=attend;p.fee=noFee(attend)?false:fee;renderAttend();
   try{await api({action:'admin_attend',courseId:c.id,orderId:p.walk?'':p.orderId,name:p.name,attend:p.attend,fee:p.fee})}
   catch(err){Object.assign(p,prev);renderAttend();toast('沒有存到：'+err.message)}}
@@ -351,7 +381,7 @@ function nextClassDay(wholeDay){
   const now=wholeDay?todayISO():new Date().toLocaleString('sv-SE',{timeZone:'Asia/Taipei'}).slice(0,16); // YYYY-MM-DD HH:MM
   let best='';
   orders.forEach(o=>o.lines.forEach(l=>{
-    if(l.status==='已取消'||l.status==='已退費')return;
+    if(l.status==='已取消'||l.status==='已退費'||(l.off&&!wholeDay))return;
     if(wholeDay?l.date<now:l.date+' '+(l.end||l.time)<=now)return;
     if(!best||l.date<best)best=l.date}));
   return best||todayISO()}
@@ -361,18 +391,138 @@ async function loadDay(iso){day=iso;$('#pick').value=iso;
   $('#rlist').innerHTML='<p class="empty">載入中…</p>';
   try{const r=await api({action:'admin_day',date:iso});const cs=r.classes;
     $('#rlist').innerHTML=`<p class="meta">${md2(iso)}　共 ${cs.length} 堂課、${cs.reduce((t,c)=>t+c.students.length,0)} 位學生</p>`+(cs.length?cs.map((c,i)=>`<div class="card">
-      <div class="head"><div><div class="nm">${esc(c.time)}-${esc(c.end)}　${esc(label(c.type))}</div><div class="meta">${esc(c.court)}・${c.students.filter(s=>s.status===PAID).length}/${c.cap} 已繳費</div></div>${c.off?'<span class="st s-bad">停課</span>':''}</div>
+      <div class="head"><div><div class="nm">${esc(c.time)}-${esc(c.end)}　${esc(label(c.type))}</div><div class="meta">${esc(c.court)}・${c.students.filter(s=>s.status===PAID).length}/${c.cap} 已繳費</div></div>${c.off?`<span class="st s-bad">停課${c.why?'・'+esc(c.why):''}</span>`:''}</div>
       ${c.students.length?c.students.map(s=>`<div class="stu"><span>${esc(s.name)}　<span class="meta">${esc(s.contact)}</span></span><span class="st ${cls(s.status)}">${esc(s.status==='已繳費✅'?'已繳費':s.status)}</span></div>`).join(''):'<p class="meta">還沒有學生報名</p>'}
-      <div class="acts"><button class="main" data-rem="${i}">複製提醒訊息</button><button class="btn" data-names="${i}">複製學生名單</button></div>
-      <details style="margin-top:8px"><summary class="meta">預覽提醒訊息</summary><pre style="white-space:pre-wrap">${esc(remind(c))}</pre></details></div>`).join(''):'<p class="empty">這天沒有課</p>');
+      <div class="acts">${c.off?`<button class="main" data-offmsg="${i}">複製停課通知</button>`:`<button class="main" data-rem="${i}">複製提醒訊息</button>`}<button class="btn" data-names="${i}">複製學生名單</button></div>
+      <details style="margin-top:8px"><summary class="meta">預覽${c.off?'停課通知':'提醒訊息'}</summary><pre style="white-space:pre-wrap">${esc(c.off?offMsg([c],c.why):remind(c))}</pre></details></div>`).join(''):'<p class="empty">這天沒有課</p>');
     loadDay.cs=cs;
   }catch(e){$('#rlist').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
 
+// ---------- 停課欠課 ----------
+const REASONS=['下雨','場地問題','教練有事'];   // 停課原因的選項，學生看得到；要增減直接改這裡
+let offD=null, offFilter='欠課', offView='date';
+const icon=w=>/雨/.test(w||'')?'🌧 ':'';
+function setOwedN(n){const e=$('#owedN');e.hidden=!n;e.textContent=n||''}
+function offMsg(cs,why){const byD={};cs.forEach(c=>(byD[c.date]=byD[c.date]||[]).push(c));
+  return `${icon(why)||'📢 '}網球課停課通知
+
+${Object.entries(byD).sort().map(([d,l])=>`📅 ${md2(d)}\n${l.map(c=>`⏰ ${c.time}-${c.end} ${label(c.type)}`).join('\n')}`).join('\n')}
+
+因為${why||'臨時狀況'}，以上課程停課 🙏
+已繳費的同學，這堂會退費或安排補課，我會再跟您確認。
+謝謝您的體諒！`}
+async function loadOff(){$('#offlist').innerHTML='<p class="empty">載入中…</p>';
+  try{offD=await api({action:'admin_off_list'});renderOff()}catch(e){$('#offlist').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
+// 改完之後，重新整理目前看得到的分頁
+async function refreshOff(){if(!$('#v-off').hidden)await loadOff();if(!$('#v-attend').hidden)await loadAttend(aDay);if(loadDay.cs){if(!$('#v-remind').hidden)await loadDay(day);else loadDay.cs=null}}
+const owSt={'欠課':['s-owe','還欠'],'已退費':['s-ok','已退費'],'已補課':['s-ok','已補課']};
+function owRow(o,byStu){const[c,t]=owSt[o.status]||['',o.status], ord=o.orderId&&orders.find(x=>x.orderId===o.orderId), swap=ord&&ord.lines.some(l=>l.courseId===o.courseId&&live(l)), moved=String(o.note).startsWith('換課到');
+  return`<div class="ow"><div class="l1"><span>${byStu?`<b>${md2(o.date)} ${esc(o.time)}</b> <span class="meta">${esc(o.type?label(o.type):'')}</span> <span class="st">${icon(o.reason)}${esc(o.reason||'未填原因')}</span>`:`<b>${esc(o.name)}</b> <span class="meta">${esc(o.contact)}</span>`}
+      <br><span class="meta">${o.status==='已退費'?`退 ${money(o.refund)}${o.done?`・${md2(o.done)} 處理`:''}`:`學費 ${money(o.fee)}${o.status==='已補課'&&o.done?`・${md2(o.done)} 處理`:''}`}${o.note?`・${esc(o.note)}`:''}</span></span><span class="st ${c}">${esc(t)}</span></div>
+    <div class="acts">${o.status==='欠課'?`${swap?`<button class="btn" data-omk="${esc(o.id)}">安排補課</button>`:''}<button class="btn" data-ost="${esc(o.id)}" data-to="已退費">標記已退費</button><button class="btn" data-ost="${esc(o.id)}" data-to="已補課">標記已補課</button>`:moved?'':`<button class="btn" data-oback="${esc(o.id)}">改回還欠</button>`}${o.courseId?'':`<button class="btn" data-odel="${esc(o.id)}">刪除</button>`}</div></div>`}
+function sumText(l){const n=k=>l.filter(o=>o.status===k).length;
+  return [['還欠','欠課'],['已退費','已退費'],['已補課','已補課']].filter(([,k])=>n(k)).map(([t,k])=>k==='欠課'?`<b style="color:var(--bad)">${t} ${n(k)}</b>`:`${t} ${n(k)}`).join('・')}
+function renderOff(){if(!offD)return;
+  const all=offD.rows.filter(o=>o.name), of=k=>all.filter(o=>o.status===k), key=o=>String(o.contact||'').replace(/[\s\-']/g,'').toLowerCase()||o.name;
+  const owe=of('欠課'), rf=of('已退費'), mk=of('已補課');setOwedN(owe.length);
+  $('#otiles').innerHTML=`<button class="tile t-owe" data-ofs="欠課" aria-pressed="${offFilter==='欠課'}"><small>還欠學生</small><b>${owe.length} 堂</b><small>${new Set(owe.map(key)).size} 位・${money(owe.reduce((t,o)=>t+o.fee,0))}</small></button>
+    <button class="tile t-rf" data-ofs="已退費" aria-pressed="${offFilter==='已退費'}"><small>已退費</small><b>${rf.length} 堂</b><small>共退 ${money(rf.reduce((t,o)=>t+o.refund,0))}</small></button>
+    <button class="tile t-mk" data-ofs="已補課" aria-pressed="${offFilter==='已補課'}"><small>已補課</small><b>${mk.length} 堂</b><small>已換課或補完</small></button>`;
+  $('#oall').setAttribute('aria-pressed',offFilter==='全部');
+  document.querySelectorAll('[data-ov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ov===offView));
+  const q=$('#oq').value.trim().toLowerCase(), hit=o=>!q||[o.name,o.contact,o.reason,o.date,md2(o.date),md(o.date),o.note].join(' ').toLowerCase().includes(q);
+  const show=o=>hit(o)&&(offFilter==='全部'||o.status===offFilter);
+  let h=offD.missing.length?`<div class="note1"><b>課表裡有 ${offD.missing.length} 堂停課還沒登記：</b>${offD.missing.map(c=>`${md2(c.date)} ${esc(c.time)}${c.names.length?`（${esc(c.names.join('、'))}）`:''}`).join('、')}<div class="acts"><button class="main" data-offmiss>補登原因和欠課</button></div></div>`:'';
+  const groups={};
+  if(offView==='date'){
+    offD.rows.filter(o=>o.name?show(o):offFilter==='全部'&&hit(o)).forEach(o=>{const k=o.date+' '+o.time+'|'+(o.courseId||'手動');(groups[k]=groups[k]||[]).push(o)});
+    h+=Object.keys(groups).sort().reverse().map(k=>{const l=groups[k],f=l[0],names=l.filter(o=>o.name),whole=all.filter(o=>f.courseId?o.courseId===f.courseId:!o.courseId&&o.date===f.date&&o.time===f.time);
+      return`<div class="card"><div class="head"><div><div class="nm">${md2(f.date)}　${esc(f.time)}${f.time&&f.end?'-'+esc(f.end):''}</div><div class="meta">${[f.type&&label(f.type),f.court,!f.courseId&&'手動新增'].filter(Boolean).map(esc).join('・')}${whole.length?`${f.type||f.court||!f.courseId?'｜':''}${sumText(whole)}`:''}</div></div><span class="st s-bad">${icon(f.reason)}${esc(f.reason||'未填原因')}</span></div>
+        ${names.map(o=>owRow(o)).join('')||'<p class="meta" style="margin:8px 0 0">這堂沒有已繳費的學生，不欠課</p>'}</div>`}).join('');
+  }else{
+    all.filter(show).forEach(o=>(groups[key(o)]=groups[key(o)]||[]).push(o));
+    const n=l=>l.filter(o=>o.status==='欠課').length;
+    h+=Object.values(groups).sort((a,b)=>n(b)-n(a)||a[0].name.localeCompare(b[0].name,'zh-Hant')).map(l=>{const w=all.filter(o=>key(o)===key(l[0])),ow=w.filter(o=>o.status==='欠課');
+      return`<div class="card"><div class="head"><div><div class="nm">${esc([...new Set(l.map(o=>o.name))].join('、'))}</div><div class="meta">${esc(l[0].contact)}${l[0].contact?'｜':''}${sumText(w)}</div></div>${ow.length?`<span class="st s-owe">還欠 ${ow.length} 堂・${money(ow.reduce((t,o)=>t+o.fee,0))}</span>`:'<span class="st s-ok">都處理完了</span>'}</div>
+        ${l.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(o=>owRow(o,1)).join('')}</div>`}).join('');
+  }
+  $('#offlist').innerHTML=h+(Object.keys(groups).length?'':`<p class="empty">${q?'沒有符合的紀錄':offFilter==='欠課'?'目前沒有欠學生的課 🎉':'還沒有紀錄'}</p>`)}
+// 每日登記裡，停課的課顯示成這張卡片
+function offCard(c){const ow=c.owed||[],un=c.students.filter(p=>p.status!==PAID);
+  return`<div class="card"><div class="head"><div><div class="nm">${esc(c.time)}-${esc(c.end)}　${esc(label(c.type))}</div><div class="meta">${esc(c.court)}${ow.length?'｜'+sumText(ow):''}</div></div><span class="st s-bad">${icon(c.why)}停課${c.why?'・'+esc(c.why):''}</span></div>
+    ${ow.map(o=>owRow(o)).join('')||'<p class="meta" style="margin:8px 0 0">沒有已繳費的學生，不欠課</p>'}
+    ${un.length?`<p class="meta" style="margin:8px 0 0">還沒繳費（不算欠課）：${esc(un.map(p=>p.name).join('、'))}</p>`:''}
+    <div class="acts" style="border-top:1px dashed var(--line);padding-top:10px"><button class="btn" data-offedit="${esc(c.id)}">改停課原因</button><button class="btn" data-offundo="${esc(c.id)}">取消停課</button></div></div>`}
+// 登記停課視窗：cs=可以選的課，pre=先勾好的課程ID
+let offCs=[], offWhy='';
+function showOff(cs,pre,why,title){offCs=cs;offWhy=why||'下雨';const custom=!REASONS.includes(offWhy);
+  $('#dlg').innerHTML=`<h2 style="margin:0 0 4px;font-size:18px">${title||'登記停課'}</h2>
+    ${cs.length?`<p class="meta" style="margin:0">學生的課表和訂單查詢會顯示停課和原因，已繳費的學生會自動列入欠課。</p>
+    <b style="display:block;margin-top:12px">停課原因</b><div class="why">${REASONS.concat('其他').map(x=>`<button type="button" class="btn" data-why="${x}" aria-pressed="${x==='其他'?custom:x===offWhy}">${icon(x)}${x}</button>`).join('')}</div>
+    <input id="whyx" maxlength="20" placeholder="寫下原因（學生看得到）" aria-label="其他停課原因" style="width:100%" value="${custom?esc(offWhy):''}" ${custom?'':'hidden'}>
+    <b style="display:block;margin-top:12px">停課的課</b>${cs.map(c=>`<label class="pickc"><input type="checkbox" class="offcb" value="${esc(c.id)}" ${pre.includes(c.id)?'checked':''}><span><b>${md2(c.date)} ${esc(c.time)}-${esc(c.end)}</b> ${esc(label(c.type))} <span class="meta">${esc(c.court)}<br>${esc((c.names||[]).join('、')||'沒有已繳費的學生')}</span></span></label>`).join('')}`:'<p class="empty">這天沒有可以登記停課的課</p>'}
+    <p id="operr" role="alert" style="color:var(--bad);margin:6px 0 0"></p>
+    <div class="row"><button class="btn" data-close>不停課了</button>${cs.length?'<button class="main" id="offsave">確定停課</button>':''}</div>`;
+  if(!$('#dlg').open)$('#dlg').showModal()}
+const dayPick=c=>({...c,names:c.off?(c.owed||[]).map(o=>o.name):c.students.filter(p=>p.status===PAID).map(p=>p.name)});
+async function saveOff(b){const ids=[...document.querySelectorAll('.offcb:checked')].map(x=>x.value),custom=!$('#whyx').hidden,why=custom?$('#whyx').value.trim():offWhy;
+  if(!why){$('#operr').textContent='請寫停課原因';$('#whyx').focus();return}
+  if(!ids.length){$('#operr').textContent='請至少勾一堂課';return}
+  b.disabled=true;b.textContent='登記中…';const cs=offCs.filter(c=>ids.includes(c.id));
+  try{const r=await api({action:'admin_off',ids,reason:why});
+    $('#dlg').innerHTML=`<h2 style="margin:0 0 4px;font-size:18px">已登記 ${cs.length} 堂停課</h2><p style="margin:0 0 8px">${r.added?`${r.added} 位已繳費的學生新列入欠課。`:'沒有新增欠課。'}學生端已經顯示停課。</p><p class="meta" style="margin:0 0 6px">停課通知，可以先修改再複製傳給學生：</p><textarea id="ot" style="min-height:240px">${esc(offMsg(cs,why))}</textarea><div class="row"><button class="btn" data-close>關閉</button><button class="main" data-copy="ot">複製通知</button></div>`;
+    offD=null;await loadOrders();await refreshOff()}
+  catch(e){if($('#operr')){$('#operr').textContent=e.message;b.disabled=false;b.textContent='確定停課'}else toast(e.message)}}
+const findOw=id=>[...((offD||{}).rows||[]),...(aCs||[]).flatMap(c=>c.owed||[])].find(o=>o.id===id);
+function showSettle(o,to){const rf=to==='已退費';
+  $('#dlg').innerHTML=`<h2 style="margin:0 0 4px;font-size:18px">標記${to}：${esc(o.name)}</h2><p class="meta" style="margin:0">${md2(o.date)} ${esc(o.time)}・${esc(o.reason)}停課・學費 ${money(o.fee)}</p>
+    ${rf?`<label class="full">退費金額 NT$<input id="samt" type="number" inputmode="numeric" min="0" value="${o.fee}"></label>`:''}
+    <label class="full">備註（可以不填）<input id="snote" maxlength="60" placeholder="${rf?'例如：LINE Pay 轉帳':'例如：2/3 一起補'}"></label>
+    <p class="meta" style="margin:8px 0 0">${rf?'這裡只是記帳，錢要自己轉給學生。':'如果是改到 2027 課表上的課，請改用「安排補課」，名單才會跟著換過去。'}</p>
+    <p id="operr" role="alert" style="color:var(--bad);margin:6px 0 0"></p>
+    <div class="row"><button class="btn" data-close>先不要</button><button class="main" data-osave="${esc(o.id)}" data-to="${to}">確定${to}</button></div>`;$('#dlg').showModal()}
+async function setOw(body,b){b.disabled=true;
+  try{await api(body);if($('#dlg').open)$('#dlg').close();toast('已更新');offD=null;await loadOrders();await refreshOff()}
+  catch(e){b.disabled=false;const x=$('#operr');if($('#dlg').open&&x)x.textContent=e.message;else toast(e.message)}}
+function showAddOff(){
+  $('#dlg').innerHTML=`<h2 style="margin:0 0 4px;font-size:18px">手動新增欠課</h2><p class="meta" style="margin:0">給不在 2027 課表裡的課用，例如 2026 年還沒處理的停課。</p>
+    <div class="two"><label>停課日期<input type="date" id="ad"></label><label>時間（可不填）<input type="time" id="at"></label><label>學生姓名<input id="an" maxlength="40"></label><label>手機或 LINE ID<input id="ac" maxlength="40"></label><label>停課原因<input id="ar" maxlength="20" value="下雨"></label><label>這堂學費 NT$<input id="af" type="number" inputmode="numeric" min="0" value="550"></label></div>
+    <label class="full">備註（可以不填）<input id="ax" maxlength="60"></label><p id="operr" role="alert" style="color:var(--bad);margin:6px 0 0"></p>
+    <div class="row"><button class="btn" data-close>取消</button><button class="main" id="addsave">新增</button></div>`;$('#dlg').showModal()}
+// 按兩次才執行（LINE 內建瀏覽器不支援確認視窗）
+function twice(b,text,fn){if(b.dataset.armed)return fn();const old=b.textContent;b.dataset.armed=1;b.textContent=text;setTimeout(()=>{if(b.isConnected&&!b.disabled){delete b.dataset.armed;b.textContent=old}},4000)}
+// 回傳 true 表示這顆按鈕已經處理
+function offClick(b,d){
+  if(b.id==='offday'){if(!aCs)return true;const cs=aCs.filter(c=>!c.off).map(dayPick);showOff(cs,cs.map(c=>c.id),'下雨',`登記停課：${md2(aDay)}`)}
+  else if(d.offone!==undefined)showOff(aCs.filter(c=>c.id===d.offone).map(dayPick),[d.offone]);
+  else if(d.offedit!==undefined){const c=aCs.find(x=>x.id===d.offedit);showOff([dayPick(c)],[c.id],c.why,'改停課原因')}
+  else if('offmiss' in d)showOff(offD.missing,offD.missing.map(c=>c.id),'下雨','補登停課');
+  else if(d.why){offWhy=d.why;document.querySelectorAll('[data-why]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#whyx').hidden=d.why!=='其他';if(d.why==='其他')$('#whyx').focus()}
+  else if(b.id==='offsave')saveOff(b);
+  else if(d.offundo!==undefined)twice(b,'再按一次：恢復上課',()=>setOw({action:'admin_off_undo',courseId:d.offundo},b));
+  else if(d.offmsg!==undefined){const c=loadDay.cs[+d.offmsg];copy(offMsg([c],c.why)).then(k=>toast(k?'停課通知已複製':'無法自動複製，請展開預覽自行複製'))}
+  else if(d.ofs){offFilter=d.ofs;renderOff()}
+  else if(d.ov){offView=d.ov;renderOff()}
+  else if(b.id==='oreload')loadOff();
+  else if(b.id==='oadd')showAddOff();
+  else if(b.id==='addsave'){const v=i=>$(i).value.trim();if(!v('#ad')||!v('#an')){$('#operr').textContent='請填停課日期和學生姓名';return true}
+    setOw({action:'admin_off_add',date:v('#ad'),time:v('#at'),name:v('#an'),contact:v('#ac'),reason:v('#ar'),fee:+v('#af'),note:v('#ax')},b)}
+  else if(d.omk){const o=findOw(d.omk);showEdit(orders.find(x=>x.orderId===o.orderId),o.courseId)}
+  else if(d.ost)showSettle(findOw(d.ost),d.to);
+  else if(d.osave){const a=$('#samt');if(a&&a.value===''){$('#operr').textContent='請填退費金額';return true}
+    setOw({action:'admin_off_set',id:d.osave,status:d.to,amount:a?+a.value:'',note:$('#snote').value.trim()},b)}
+  else if(d.oback)twice(b,'再按一次：改回還欠',()=>setOw({action:'admin_off_set',id:d.oback,status:'欠課'},b));
+  else if(d.odel)twice(b,'再按一次刪除',()=>setOw({action:'admin_off_del',id:d.odel},b));
+  else return false;
+  return true}
+$('#oq').addEventListener('input',renderOff);
+
 // ---------- 事件 ----------
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(['tab-orders','tab-remind','tab-attend'].includes(b.id)){const t=b.id.slice(4);
-    ['orders','remind','attend'].forEach(x=>{$('#tab-'+x).setAttribute('aria-selected',x===t);$('#v-'+x).hidden=x!==t});
-    if(t==='remind'&&!loadDay.cs)loadDay(nextClassDay());if(t==='attend'&&!aCs)loadAttend(nextClassDay(true))}
+  if(offClick(b,d))return;
+  if(['tab-orders','tab-remind','tab-attend','tab-off'].includes(b.id)){const t=b.id.slice(4);
+    ['orders','remind','attend','off'].forEach(x=>{$('#tab-'+x).setAttribute('aria-selected',x===t);$('#v-'+x).hidden=x!==t});
+    if(t==='remind'&&!loadDay.cs)loadDay(nextClassDay());if(t==='attend'&&!aCs)loadAttend(loadAttend.on?aDay:nextClassDay(true));if(t==='off')offD?renderOff():loadOff()}
   else if(d.aday!==undefined)loadAttend(todayISO(+d.aday));
   else if('anext' in d)loadAttend(nextClassDay(true));
   else if(d.att!==undefined){const[ci,k,i]=d.att.split('|'),p=(k==='s'?aCs[ci].students:aCs[ci].walkins)[i];saveAtt(+ci,p,p.attend===d.v?'':d.v,p.fee)}
@@ -414,36 +564,59 @@ if(/[?&]demo\b/.test(location.search)){
     mk('ORD-20261212-9034',D(-3)+' 18:22','張雅婷','0955666777',[[0,'20:00','小班-初階班','5 號場'],[1,'19:00','小班-進階班','6 號場']],PAID),
     mk('ORD-20261210-4417',D(-5)+' 12:00','李志豪','0977888999',[[3,'19:00','小班-初階班','4 號場']],'已取消')];
   {const x=mk('ORD-20261216-5120',D(0)+' 11:30','吳俊宏','0910000222',[[4,'20:00','小班-初階班','5 號場'],[5,'19:00','小班-初階班','4 號場']],'待確認');x.lines[0].req='一對一';x.lines[1].req='一對二';Object.assign(x.lines[0],{fee:1000,list:1000});Object.assign(x.lines[1],{fee:1200,list:1200});data.unshift(x)}
-  let rowNo=2;const att={};
+  data.push(mk('ORD-20261205-2210',D(-9)+' 13:20','林小美','line: mei_tennis',[[-6,'19:00','小班-初階班','4 號場'],[-3,'20:00','小班-初階班','5 號場']],PAID),
+    mk('ORD-20261206-7781',D(-8)+' 20:02','張雅婷','0955666777',[[-6,'19:00','小班-初階班','4 號場'],[-3,'20:00','小班-初階班','5 號場']],PAID),
+    mk('ORD-20261207-1093',D(-7)+' 09:41','王大明','0933444555',[[-6,'19:00','小班-初階班','4 號場']],PAID));
+  let rowNo=2, fNo=1;const att={}, offs=[], WHY={};
+  const demoOff=(id,why)=>{WHY[id]=why;const sl=demoSlots.find(z=>z.id===id);if(sl)sl.status='停課';let n=0;
+    offs.forEach(o=>{if(o.courseId===id)o.reason=why});
+    data.forEach(x=>x.lines.forEach(l=>{if(l.courseId!==id||l.status!==PAID||offs.some(o=>o.courseId===id&&o.orderId===x.orderId))return;n++;
+      offs.push({id:'f'+fNo++,date:l.date,courseId:id,time:l.time,end:l.end,type:l.type,court:l.court,reason:why,orderId:x.orderId,name:x.name,contact:x.contact,fee:l.fee,status:'欠課',done:'',refund:0,note:''})}));
+    if(!n&&sl&&!offs.some(o=>o.courseId===id))offs.push({id:'f'+fNo++,date:sl.date,courseId:id,time:sl.time,end:'',type:sl.type,court:sl.court,reason:why,orderId:'',name:'',contact:'',fee:0,status:'',done:'',refund:0,note:''});return n};
+  const demoLine=o=>(data.find(x=>x.orderId===o.orderId)||{lines:[]}).lines.find(l=>l.courseId===o.courseId);
   const demoSlots=[];
   for(let k=-6;k<15;k++){[['19:00','小班-初階班','4 號場',4],['20:00','小班-初階班','5 號場',4],['19:00','小班-進階班','6 號場',4]].concat(k%3===0?[['06:30','一對一','5 號場',1]]:[])
     .forEach(([t,ty,ct,cap])=>demoSlots.push({id:'c'+k+t+ct,date:D(k),time:t,type:ty,court:ct,cap,paid:k%4===0?1:0,status:'開放',price:base(ty)==='一對一'?1000:550}))}
   const tenLs=[...Array(10)].map((_,i)=>[i+1,'19:00','小班-初階班','4 號場',523]);data.splice(1,0,mk('ORD-20261215-6020',D(0)+' 08:30','黃琬真','0988000111',tenLs,'待確認'));
+  demoOff('c-619:004 號場','下雨');demoOff('c-320:005 號場','場地問題');
+  Object.assign(offs[0],{status:'已退費',done:D(-5),refund:550});demoLine(offs[0]).status='已退費';Object.assign(offs[2],{status:'已補課',done:D(-4),note:'一起補在週末'});
+  offs.push({id:'f'+fNo++,date:D(-37),courseId:'',time:'20:00',end:'21:00',type:'',court:'',reason:'下雨',orderId:'',name:'張雅婷',contact:'0955666777',fee:523,status:'欠課',done:'',refund:0,note:'舊系統的課'});
   window.fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,250));const b=JSON.parse(o.body);let out;
     if(b.key!=='demo')out={ok:false,auth:false,error:'示範模式密碼是 demo'};
     else if(b.action==='admin_orders'){data.forEach(x=>x.lines.forEach(l=>{if(!l.row)l.row=rowNo++;if(!demoSlots.some(s=>s.id===l.courseId))demoSlots.push({id:l.courseId,date:l.date,time:l.time,type:l.type,court:l.court,cap:4,paid:0,status:'開放',price:l.list})}));
       data.forEach(x=>x.lines.forEach(l=>{l.others=data.filter(y=>y!==x).flatMap(y=>y.lines.filter(z=>z.courseId===l.courseId&&z.status!=='已取消').map(()=>y.name))}));
-      out={ok:true,orders:JSON.parse(JSON.stringify(data)),slots:demoSlots,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'}}}
+      data.forEach(x=>x.lines.forEach(l=>{l.off=!!WHY[l.courseId];l.why=WHY[l.courseId]||''}));
+      out={ok:true,owed:offs.filter(o=>o.status==='欠課').length,orders:JSON.parse(JSON.stringify(data)),slots:demoSlots,bank:{name:'示範銀行（000）',acct:'0000-0000-0000'}}}
     else if(b.action==='admin_swap'){const x=data.find(y=>y.orderId===b.orderId);
-      b.moves.forEach(m=>{const l=x.lines.find(y=>y.row===m.row),s=demoSlots.find(z=>z.id===m.to);
+      b.moves.forEach(m=>{const l=x.lines.find(y=>y.row===m.row),s=demoSlots.find(z=>z.id===m.to),f=offs.find(o=>o.orderId===b.orderId&&o.courseId===m.from&&o.status==='欠課');
+        if(f)Object.assign(f,{status:'已補課',done:D(0),note:'換課到 '+s.date+' '+s.time});
         Object.assign(l,{courseId:s.id,date:s.date,time:s.time,end:String(+s.time.slice(0,2)+1).padStart(2,'0')+s.time.slice(2),type:s.type,court:s.court})});out={ok:true,over:[]}}
     else if(b.action==='admin_mode'){const x=data.find(y=>y.orderId===b.orderId),l=x.lines.find(y=>y.row===b.row);
       if(b.decision==='decline'){const f=Math.round(550*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;l.req+='（婉拒，維持團體班）';Object.assign(l,{fee:f,list:550});out={ok:true,fee:f,diff}}
       else if(l.others.length)out={ok:false,error:'這堂還有其他學生：'+l.others.join('、')};
       else{const m=l.req,f=Math.round(MODEPRICE[m]*(l.fee<l.list?.95:1)),diff=l.status===PAID?f-l.fee:0;Object.assign(l,{type:m,fee:f,list:MODEPRICE[m],req:m+'✅（原 小班-初階班／4）'});
         const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:m,cap:1});out={ok:true,fee:f,diff}}}
-    else if(b.action==='admin_pay'){const rv=[];data.find(x=>x.orderId===b.orderId).lines.forEach(l=>{l.status=b.status;if(b.status==='已取消'&&/✅/.test(l.req||'')){l.req=l.req.slice(0,3)+'（已還原團體班）';const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:'小班-初階班',cap:4});rv.push(md2(l.date)+' '+l.time)}});out={ok:true,updated:1,over:[],reverted:rv}}
-    else if(b.action==='admin_day'){const m={};data.forEach(x=>x.lines.forEach(l=>{if(l.date!==b.date||l.status==='已取消')return;const k=l.time+l.court;
+    else if(b.action==='admin_pay'){const rv=[];const ls=data.find(x=>x.orderId===b.orderId).lines,nm=ls.some(l=>due1(l));let oa=0;ls.forEach(l=>{if(l.status==='已退費')return;const w=WHY[l.courseId];if(b.status===PAID&&w&&l.status!==PAID){if(nm)return;l.status=PAID;oa+=demoOff(l.courseId,w);return}l.status=b.status;if(b.status==='已取消'&&/✅/.test(l.req||'')){l.req=l.req.slice(0,3)+'（已還原團體班）';const sl=demoSlots.find(z=>z.id===l.courseId);if(sl)Object.assign(sl,{type:'小班-初階班',cap:4});rv.push(md2(l.date)+' '+l.time)}});out={ok:true,updated:1,over:[],reverted:rv,owedAdded:oa}}
+    else if(b.action==='admin_day'){const m={};data.forEach(x=>x.lines.forEach(l=>{if(l.date!==b.date||l.status==='已取消'||(l.status==='已退費'&&!WHY[l.courseId]))return;const k=l.time+l.court;
       const a=att[l.courseId+'|'+x.orderId]||{};
-      (m[k]=m[k]||{id:l.courseId,date:l.date,time:l.time,end:l.end,type:l.type,court:l.court,cap:base(l.type)==='一對一'?1:4,off:false,students:[]}).students.push({name:x.name,contact:x.contact,status:l.status,orderId:x.orderId,attend:a.attend||'',fee:!!a.fee})}));
+      (m[k]=m[k]||{id:l.courseId,date:l.date,time:l.time,end:l.end,type:l.type,court:l.court,cap:base(l.type)==='一對一'?1:4,off:!!WHY[l.courseId],why:WHY[l.courseId]||'',owed:offs.filter(o=>o.name&&o.courseId===l.courseId),students:[]});if(l.status!=='已退費')m[k].students.push({name:x.name,contact:x.contact,status:l.status,orderId:x.orderId,attend:a.attend||'',fee:!!a.fee})}));
       Object.values(m).forEach(c=>c.walkins=Object.entries(att).filter(([k])=>k.startsWith(c.id+'|W:')).map(([k,v])=>({name:k.split('|W:')[1],attend:v.attend,fee:v.fee})));
       out={ok:true,courtFee:220,classes:Object.values(m).sort((a,c)=>a.time.localeCompare(c.time))}}
+    else if(b.action==='admin_off')out={ok:true,added:b.ids.reduce((t,id)=>t+demoOff(id,b.reason),0)};
+    else if(b.action==='admin_off_undo'){const l=offs.filter(o=>o.courseId===b.courseId&&o.status!=='欠課'&&o.name);
+      if(l.length)out={ok:false,error:l.map(o=>o.name).join('、')+' 已經處理過，不能取消停課'};
+      else{for(let i=offs.length;i--;)if(offs[i].courseId===b.courseId)offs.splice(i,1);delete WHY[b.courseId];const sl=demoSlots.find(z=>z.id===b.courseId);if(sl)sl.status='開放';out={ok:true}}}
+    else if(b.action==='admin_off_list')out={ok:true,missing:[],rows:JSON.parse(JSON.stringify(offs))};
+    else if(b.action==='admin_off_set'){const f=offs.find(o=>o.id===b.id),l=demoLine(f);if(l&&b.status==='已退費')l.status='已退費';if(l&&f.status==='已退費')l.status=PAID;
+      Object.assign(f,{status:b.status,done:b.status==='欠課'?'':D(0),refund:b.status==='已退費'?b.amount:0,note:b.note||''});out={ok:true}}
+    else if(b.action==='admin_off_add'){offs.push({id:'f'+fNo++,date:b.date,courseId:'',time:b.time,end:'',type:'',court:'',reason:b.reason,orderId:'',name:b.name,contact:b.contact,fee:b.fee,status:'欠課',done:'',refund:0,note:b.note});out={ok:true}}
+    else if(b.action==='admin_off_del'){offs.splice(offs.findIndex(o=>o.id===b.id),1);out={ok:true}}
     else if(b.action==='admin_attend'){const k=b.courseId+'|'+(b.orderId||'W:'+b.name);if(b.remove)delete att[k];else att[k]={attend:b.attend,fee:(b.attend==='請假'||b.attend==='已退費')?false:!!b.fee};out={ok:true}}
     return{json:async()=>out}};
   $('#pw').placeholder='示範模式密碼：demo';
 }
 
-if(KEY){loadOrders().then(()=>{$('#app').hidden=false}).catch(err=>logout(err.message))}else $('#login').hidden=false;
+if(KEY){loadOrders().then(()=>{$('#app').hidden=false;$('#logout').hidden=false}).catch(err=>logout(err.message))}else $('#login').hidden=false;
 </script>
 </body>
 </html>
