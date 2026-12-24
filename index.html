@@ -34,6 +34,9 @@ h1{font-size:22px;margin:0}h1 .en{font-size:13px;margin-top:2px}.tabs a .en{font
 .btn{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
 .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .btn{white-space:nowrap}#filters{flex-wrap:wrap}
+.ico{position:relative;width:44px;height:44px;padding:0;display:inline-grid;place-items:center}
+#cc{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on);font-size:12px;font-weight:700;line-height:20px;text-align:center}#cc[hidden]{display:none}
+#filters{order:1;flex-basis:100%}   /* 篩選自成一行，圖示排在週／月旁邊 */
 #range{font-weight:700;min-width:11em;text-align:center;font-variant-numeric:tabular-nums}
 </style>
 <main>
@@ -184,12 +187,11 @@ h1{font-size:22px;margin:0}h1 .en{font-size:13px;margin-top:2px}.tabs a .en{font
 </div>
 </div>
 <p class="sub" id="msg" role="status">課表努力載入中👻…<span class="ei">Loading schedule…</span></p>
-<div id="offs" role="status" hidden></div>
 <div class="bar">
   <div class="group"><button class="btn" id="prev" aria-label="上一週">‹</button><span id="range"></span><button class="btn" id="next" aria-label="下一週">›</button><button class="btn" id="now">今天<span class="ei">Today</span></button></div>
   <div class="group seg" id="vw"><button class="btn" data-v="week" aria-pressed="true">週<span class="ei">Week</span></button><button class="btn" data-v="month" aria-pressed="false">月<span class="ei">Month</span></button></div>
   <div class="group" id="filters"></div>
-  <span class="group"><button class="btn" id="cartbtn">購物車<span class="ei">Cart</span><span id="cc"></span></button><button class="btn" id="find">查詢訂單<span class="ei">My orders</span></button></span>
+  <span class="group"><button class="btn ico" id="cartbtn" aria-label="購物車 Cart" title="購物車 Cart"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h2.6l2.5 11.2h10.2l2.2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/></svg><span id="cc" hidden></span></button><button class="btn ico" id="find" aria-label="查詢訂單 My orders" title="查詢訂單 My orders"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 10V4.5a1.5 1.5 0 0 0-1.5-1.5H6a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 6 21h4.5M8 7.5h7M8 11.5h3.5"/><circle cx="15.5" cy="16" r="3.6"/><path d="m18.2 18.7 2.8 2.8"/></svg></button></span>
 </div>
 <style>
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
@@ -206,12 +208,19 @@ h1{font-size:22px;margin:0}h1 .en{font-size:13px;margin-top:2px}.tabs a .en{font
 .st{font-size:12px;border-radius:5px;padding:1px 7px;margin-top:4px;background:var(--line)}
 .st.ok{background:var(--okbg);color:var(--ok)}.st.bad{background:var(--badbg);color:var(--bad)}
 .empty{color:var(--mute);text-align:center;padding:16px 0;font-size:13px}
+/* 自選課型：還沒有人報名，第一位報名的同學決定上什麼課 */
+.cls.free{background:#fff8ec;border:1.5px dashed var(--accent);border-top:3px solid var(--accent)}
+.cls .fr{background:var(--accent);color:var(--on);border-radius:5px;padding:1px 7px;font-weight:700}
+.cls .fo{color:var(--accent);font-weight:600}
+.cls.free.picked{background:var(--accent);border-style:solid}.cls.free.picked .fr{background:var(--on);color:var(--accent)}.cls.free.picked .fo{color:var(--on)}
+.mc.free{background:#fbe9de}
+#freehint{margin:10px 0;padding:8px 12px;border-radius:10px;background:#fff8ec;border:1.5px dashed var(--accent);font-size:14px}#freehint[hidden]{display:none}
+@media (max-width:819px){.cls .fr{padding:0 2px;font-size:10px;letter-spacing:-.03em;white-space:nowrap}.cls .fo{display:none}}
 /* 停課 */
 .cls.stop{opacity:1;background:var(--badbg);border-color:#ecc0c0;border-top-color:var(--bad)}.cls.stop .t{text-decoration:line-through;color:var(--mute)}.cls.stop .st{background:var(--bad);color:#fff;font-weight:700}
 .cls .wy{color:var(--bad);font-weight:600}
 .mc.stop{opacity:1;background:var(--badbg);border-left-color:var(--bad)}.mc.stop>span{text-decoration:line-through;color:var(--mute)}.mc.stop i{color:var(--bad);font-weight:700}
 .offt{display:block;font-size:11px;font-weight:700;color:var(--bad);line-height:1.3}
-#offs{background:var(--badbg);color:#7d1b1f;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px}#offs ul{margin:4px 0 0;padding-left:18px}#offs[hidden]{display:none}
 .seg{gap:0}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:999px 0 0 999px}.seg .btn:last-child{border-radius:0 999px 999px 0;margin-left:-1px}
 .mgrid{gap:4px}
 .mday{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:92px;padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -246,9 +255,9 @@ h1{font-size:22px;margin:0}h1 .en{font-size:13px;margin-top:2px}.tabs a .en{font
 .any{font-size:11px;color:var(--accent);font-weight:600;margin-top:3px;white-space:nowrap}
 .cls.off .any{display:none}
 .modes{margin:12px 0 4px}.mh{margin:0 0 6px;font-size:14px}
-.mseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.mseg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
-.mseg button small{font-size:11.5px;color:var(--mute)}
+.mseg{display:grid;gap:6px}
+.mseg button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.mseg button .p{white-space:nowrap;font-weight:700}.mseg button small{display:block;font-size:11.5px;color:var(--mute)}
 .mseg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--on)}.mseg button[aria-pressed="true"] small{color:var(--on)}
 .holnote.bk{color:var(--mute)}
 .holnote{margin:6px 0 0;color:#6a3d9a;font-size:14px}
@@ -279,9 +288,10 @@ h1{font-size:22px;margin:0}h1 .en{font-size:13px;margin-top:2px}.tabs a .en{font
   .mc{font-size:10.5px;padding:2px 1px;justify-content:center;border-left-width:2px;border-radius:4px}.mc i{display:none}
 }
 </style>
+<p id="freehint" hidden><b>自選課型</b>＝還沒有人報名，由你決定上團體班、一對一或一對二<span class="en">“Your choice” = no bookings yet: you pick group, 1-on-1 or 1-on-2</span></p>
 <div class="days" id="days"></div>
 <div class="grid" id="grid"></div>
-<p class="legend" id="legend" hidden><span class="k sm"></span>團體班 Group <span class="k one"></span>一對一 Private<span id="lgpk"> <span class="k pk"></span>匹克球 Pickleball</span>・<span class="k dot"></span>可申請一對一 Can request private・淡色＝額滿或已截止 Faded = full or closed・點日期看那一週 Tap a date to see its week</p>
+<p class="legend" id="legend" hidden><span class="k sm"></span>團體班 Group <span class="k one"></span>一對一 Private<span id="lgpk"> <span class="k pk"></span>匹克球 Pickleball</span>・<span class="k dot"></span>自選課型 Your choice・淡色＝額滿或已截止 Faded = full or closed・點日期看那一週 Tap a date to see its week</p>
 </div>
 </main>
 <div class="garden" aria-hidden="true">
@@ -386,6 +396,7 @@ dialog h2{margin:0 0 4px;font-size:20px}
 .facts div{padding:8px}.facts b{display:block;font-size:20px}.facts span{font-size:12px;color:var(--mute)}
 .note{color:var(--mute);font-size:13px}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog .row{position:sticky;bottom:-20px;background:var(--card);padding:10px 0 20px;margin-bottom:-20px}   /* 視窗內容太長時，按鈕固定在底部 */
 label{display:block;margin-top:10px;font-size:13px}
 input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;font-size:16px}
 ul{padding-left:18px}
@@ -429,10 +440,8 @@ const hol=d=>HOL[`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const holTag=d=>{const h=hol(d);return h?`<em class="hol">${h}</em>`:''};
 const VENUE={zz:{name:'中正河濱網球場',map:'https://maps.app.goo.gl/ZYJNHE8QJwikpnTs8'},
   bl:{name:'百齡河濱網球場',map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('百齡河濱網球場')}};
-// 停課公告：這週到之後的停課都列在課表上方
-function offBox(){const l=slots.filter(s=>s.off&&s.date>=today),m={};l.forEach(s=>{const k=s.iso+'|'+(s.why||'');(m[k]=m[k]||[]).push(s)});
-  $('#offs').hidden=!l.length;$('#offs').innerHTML=l.length?`<b>停課公告</b>${EI('Cancelled classes')}<ul>${Object.values(m).slice(0,6).map(a=>`<li><b>${fmt(a[0].date)}（${W[(a[0].date.getDay()+6)%7]}）</b>${[...new Set(a.map(s=>s.time))].join('、')}　${esc(whyT(a[0]))}停課${EWHY[a[0].why]?EI(EWHY[a[0].why]):''}</li>`).join('')}</ul>`:''}
 const offDay=l=>{const o=l.filter(s=>s.off);return o.length?`<span class="offt">${/雨/.test(o[0].why||'')?'🌧':''}停課${o.length<l.length?' '+o.length+' 堂':''}</span>`:''};
+const match=s=>filter==='全部'||(filter==='小班'?isGrp(s.type):String(s.type).startsWith(filter)||(filter==='一對一'&&canMode(s)));   // 自選課型的課，選「一對一」時也會列出來
 const venue=s=>String(s.court).startsWith('百齡')?VENUE.bl:VENUE.zz;
 let view='week',mo=0;const m0=new Date(today.getFullYear(),today.getMonth(),1);
 const fbar=()=>{$('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f==='小班'?'團體班':f}${EI({'全部':'All','小班':'Group','一對一':'Private','匹克球':'Pickleball'}[f]||'')}</button>`).join('')};
@@ -445,9 +454,9 @@ function month(){
   const start=add(first,-((first.getDay()+6)%7)),n=Math.ceil((Math.round((last-start)/864e5)+1)/7)*7;
   let g='';
   for(let k=0;k<n;k++){const d=add(start,k),inM=d.getMonth()===first.getMonth(),wk=weekOf(d),isT=+d===+today;
-    const list=inM?slots.filter(s=>+s.date===+d&&(filter==='全部'||(filter==='小班'?isGrp(s.type):String(s.type).startsWith(filter)))):[];
+    const list=inM?slots.filter(s=>+s.date===+d&&match(s)):[];
     g+=`<div class="mday ${inM&&hol(d)?'isHol':''} ${inM?'':'out'} ${isT?'today':''} ${d<today?'past':''}">${inM?`<button class="mn" data-wk="${wk}" data-dd="${(d.getDay()+6)%7}" ${wk<minWeek||wk>maxWeek?'disabled':''} aria-label="看 ${fmt(d)} 這一週">${d.getDate()}</button>${hol(d)?`<div class="mhol"><b>放假</b>${hol(d)}</div>`:''}${offDay(list)}`:''}${list.map(s=>{const[t,c,open]=state(s),ty=String(s.type),kind=isPk(s)?'pk':ty.startsWith('一對')?'one':'sm';
-      return`<button class="mc ${kind} ${open?'':'off'} ${s.off?'stop':''} ${picked.has(s.id)?'picked':''} ${canMode(s)?'free':''}" data-id="${s.id}" aria-label="${fmt(d)} ${s.time} ${esc(tn(ty))} ${picked.has(s.id)?'已選':t+(s.why?'（'+esc(s.why)+'）':'')}"><span>${s.time}</span><i>${s.off?'停課':esc(tn(ty.split('-')[0]))}</i></button>`}).join('')}</div>`}
+      return`<button class="mc ${kind} ${open?'':'off'} ${s.off?'stop':''} ${picked.has(s.id)?'picked':''} ${canMode(s)?'free':''}" data-id="${s.id}" aria-label="${fmt(d)} ${s.time} ${canMode(s)?'自選課型':esc(tn(ty))} ${picked.has(s.id)?'已選':t+(s.why?'（'+esc(s.why)+'）':'')}"><span>${s.time}</span><i>${s.off?'停課':canMode(s)?(picked.has(s.id)?esc(pmode[s.id]||'團體班'):'自選課型'):esc(tn(ty.split('-')[0]))}</i></button>`}).join('')}</div>`}
   $('#days').innerHTML=[...W].map((w,i)=>`<div class="day">${w}${E(WE[i])}</div>`).join('');
   $('#grid').className='grid mgrid';$('#grid').innerHTML=g;
   $('#legend').hidden=false;$('#lgpk').hidden=!slots.some(isPk);dock();
@@ -462,10 +471,10 @@ function render(){
   $('#filters').innerHTML=['全部','小班','一對一'].concat(slots.some(isPk)?['匹克球']:[]).map(f=>`<button class="btn" data-f="${f}" aria-pressed="${f===filter}">${f==='小班'?'團體班':f}${EI({'全部':'All','小班':'Group','一對一':'Private','匹克球':'Pickleball'}[f]||'')}</button>`).join('');
   let days='',grid='';
   for(let i=0;i<7;i++){
-    const d=add(start,i), list=slots.filter(s=>+s.date===+d&&(filter==='全部'||(filter==='小班'?isGrp(s.type):String(s.type).startsWith(filter))));
+    const d=add(start,i), list=slots.filter(s=>+s.date===+d&&match(s));
     days+=`<div class="day ${+d===+today?'today':''} ${hol(d)?'isHol':''}">${W[i]}${E(WE[i])}<b>${d.getDate()}</b>${hol(d)?holTag(d):list.length?offDay(list)||list.length+' 堂':'·'}</div>`;
     grid+=`<div class="col ${i===sel?'sel':''} ${+d===+today?'today':''}" id="col${i}"><div class="dh">${fmt(d)}（${W[i]}）${+d===+today?'・今天':''}</div>${list.map(s=>{const[t,c,open]=state(s);
-      return`<button class="cls ${open?'':'off'} ${s.off?'stop':''} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''}" data-id="${s.id}">${canMode(s)?`<small class="dd" title="可改成一對一或一對二">${esc(pmode[s.id]||tn(String(s.type).split('-')[0]))}<i aria-hidden="true">▾</i></small>${String(s.type).includes('-')?`<small>${esc(String(s.type).split('-').slice(1).join('-'))}</small>`:''}`:`<small>${esc(tn(s.type)).replace('-','<br>')}</small>`}${ET(s.type)?E(esc(ET(s.type))):''}<span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用').replace('百齡河濱','百齡'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ '+(pmode[s.id]||'已選'):t}${!picked.has(s.id)&&EST[t]?EI(EST[t]):''}</span>${s.off&&s.why?`<small class="wy">${esc(whyT(s))}</small>`:''}</button>`}).join('')||(hol(d)?`<div class="holcard"><b>放假</b><span>${hol(d)}</span><span class="en">Holiday</span></div>`:'<p class="empty">沒有課'+E('No class')+'</p>')}</div>`;
+      return`<button class="cls ${open?'':'off'} ${s.off?'stop':''} ${picked.has(s.id)?'picked':''} ${isPk(s)?'pk':''} ${canMode(s)?'free':''}" data-id="${s.id}">${canMode(s)?`<small class="fr">${picked.has(s.id)?esc(pmode[s.id]||'團體班'):'自選課型'}</small>${picked.has(s.id)?'':'<small class="fo">團體・一對一・一對二</small>'}`:`<small>${esc(tn(s.type)).replace('-','<br>')}</small>`}${canMode(s)?(picked.has(s.id)?'':E('Your choice')):ET(s.type)?E(esc(ET(s.type))):''}<span class="t">${s.time}</span><small><span class="lg">${esc(s.court)}</span><span class="sh">${esc(String(s.court).replace(' 號場','號').replace('借用場地','借用').replace('百齡河濱','百齡'))}</span></small><span class="st ${c}">${picked.has(s.id)?'✓ 已選':canMode(s)?'可預約'+EI('Open'):t}${!picked.has(s.id)&&EST[t]?EI(EST[t]):''}</span>${s.off&&s.why?`<small class="wy">${esc(whyT(s))}</small>`:''}</button>`}).join('')||(hol(d)?`<div class="holcard"><b>放假</b><span>${hol(d)}</span><span class="en">Holiday</span></div>`:'<p class="empty">沒有課'+E('No class')+'</p>')}</div>`;
   }
   $('#days').innerHTML=days;$('#grid').innerHTML=grid;dock();
 }
@@ -473,21 +482,21 @@ const DISC=6;   // 網球課一次報名幾堂以上打 95 折（要改堂數改
 function total(){const a=slots.filter(s=>picked.has(s.id)),ten=a.filter(s=>!isPk(s));const r=ten.length>=DISC?.95:1;   // 匹克球不算 95 折
   const t=a.reduce((x,s)=>x+(isPk(s)?price(s):Math.round(pprice(s)*r)),0);return[a,t,ten.length]}
 const pprice=s=>pmode[s.id]?MODEP[pmode[s.id]]:price(s);   // 申請一對一／一對二的課，先用申請的價錢計算
-function dock(){const[a,t,ten]=total();$('#cc').textContent=a.length?` (${a.length})`:'';$('#dock').hidden=!a.length;
+function dock(){$('#freehint').hidden=!slots.some(canMode);const[a,t,ten]=total();$('#cc').textContent=a.length;$('#cc').hidden=!a.length;$('#cartbtn').setAttribute('aria-label',`購物車 Cart${a.length?`（${a.length} 堂）`:''}`);$('#dock').hidden=!a.length;
   $('#sum').innerHTML=`已選 ${a.length} 堂・學費 NT$${t.toLocaleString()}（場地費另計）${ten>=DISC?'・網球課已打 95 折':ten?`・網球課再 ${DISC-ten} 堂打 95 折`:''}${E(`${a.length} selected · NT$${t.toLocaleString()} (court fee extra)${ten>=DISC?' · 5% off applied':ten?` · ${DISC-ten} more for 5% off`:''}`)}`}
 const dlg=$('#dlg'), show=h=>{dlg.innerHTML=h;dlg.showModal()};
-function detail(s){const[t,c,open]=state(s);
-  show(`<h2>${esc(tn(s.type)).replace('-','・')}${ET(s.type)?E(esc(ET(s.type))):''}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div><p class="vn">📍 ${venue(s).name}　<a href="${venue(s).map}" target="_blank" rel="noopener">地圖 Map</a></p>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）${E('National holiday')}</p>`:''}
-  ${canMode(s)?`<div class="modes"><p class="mh">尚無人報名，可預約任意課程${E('No one has booked yet, so you can choose the format')}</p><div class="mseg" role="group" aria-label="上課方式">${[['','團體班','NT$550','Group'],['一對一','一對一','NT$1,000','1-on-1'],['一對二','一對二','兩人共 NT$1,200','1-on-2 · NT$1,200 for two']].map(([v,n,p,en])=>`<button type="button" data-pm="${v}" data-sid="${s.id}" aria-pressed="${(pmode[s.id]||'')===v}"><b>${n}</b><small>${en}</small><small>${p}</small></button>`).join('')}</div><p class="note" style="margin:6px 0 0">選一對一或一對二，送出後由教練確認；確認前別人仍可報名這堂，若有其他同學先報名就維持團體班。${E('Private formats need the coach\'s OK. Until then others can still book; if someone does, it stays a group class.')}</p></div>`:''}
+function detail(s){const[t,c,open]=state(s),free=canMode(s),had=picked.has(s.id);if(!had)delete pmode[s.id];
+  show(`<h2>${free?'自選課型'+E('Your choice of class'):esc(tn(s.type)).replace('-','・')+(ET(s.type)?E(esc(ET(s.type))):'')}</h2><div>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}・${esc(s.court)}</div><p class="vn">📍 ${venue(s).name}　<a href="${venue(s).map}" target="_blank" rel="noopener">地圖 Map</a></p>${hol(s.date)?`<p class="holnote">這天是國定假日（${hol(s.date)}）${E('National holiday')}</p>`:''}
+  ${free?`<div class="modes"><p class="mh"><b>這堂還沒有人報名，你想上哪一種？</b>${E('No one has booked yet. Which class would you like?')}</p><div class="mseg" role="group" aria-label="選擇課型">${[['','團體班'+(String(s.type).includes('-')?'・'+esc(String(s.type).split('-').slice(1).join('-')):''),'NT$550','跟其他同學一起上，滿 2 人開課，最多 4 人','Group: runs with 2, max 4'],['一對一','一對一','NT$1,000','只有你和教練，需教練確認','1-on-1, coach confirms'],['一對二','一對二','兩人共 NT$1,200','你自己揪一位朋友，需教練確認','1-on-2: bring a friend, coach confirms']].map(([v,n,p,zh,en])=>`<button type="button" data-pm="${v}" data-sid="${s.id}" aria-pressed="${had&&(pmode[s.id]||'')===v}"><span><b>${n}</b><small>${zh}</small><small>${en}</small></span><span class="p">${p}</span></button>`).join('')}</div><p class="note" style="margin:6px 0 0">選一對一或一對二，教練確認前別人仍可報名這堂；若有其他同學先報名，就維持團體班。${E('Until the coach confirms, others can still book; if someone does, it stays a group class.')}</p></div>`:''}
   ${s.off?`<p class="dupnote"><b>${esc(whyT(s))}停課</b>${E('Cancelled'+(EWHY[s.why]?': '+EWHY[s.why]:''))}<br>已繳費的同學，這堂會退費或安排補課，教練會再跟你確認。${E('If you have paid, the coach will arrange a refund or a make-up lesson.')}</p>`:''}
-  ${s.booked||s.off?'':`<div class="facts"><div><span>時長 Length</span><b>${s.min}</b><span>分鐘 min</span></div><div><span>學費 Fee</span><b id="fprice">${pprice(s).toLocaleString()}</b><span>NT$</span></div><div><span>剩餘名額 Spots</span><b>${open?s.cap-s.paid:0}</b><span>位 left</span></div></div>`}
-  <span class="st ${c}">${t}${EST[t]?EI(EST[t]):''}</span>${s.req?`<p class="holnote bk">有同學申請把這堂改成${esc(s.req)}，教練確認中。你一樣可以報名，訂單會先保留；如果教練同意改成${esc(s.req)}，會再跟你聯絡換課或退費。${E('Someone asked to make this a private lesson. You can still book; if the coach agrees, he will contact you to switch or refund.')}</p>`:''}${s.booked?`<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。${E('Reserved by a regular student. Contact the coach for other private times.')}</p>`:''}
+  ${s.booked||s.off?'':`<div class="facts"><div><span>時長 Length</span><b>${s.min}</b><span>分鐘 min</span></div><div><span>學費 Fee</span><b id="fprice">${free&&!had?'–':pprice(s).toLocaleString()}</b><span>NT$</span></div><div><span>剩餘名額 Spots</span><b>${open?s.cap-s.paid:0}</b><span>位 left</span></div></div>`}
+  ${free?'':`<span class="st ${c}">${t}${EST[t]?EI(EST[t]):''}</span>`}${s.req?`<p class="holnote bk">有同學申請把這堂改成${esc(s.req)}，教練確認中。你一樣可以報名，訂單會先保留；如果教練同意改成${esc(s.req)}，會再跟你聯絡換課或退費。${E('Someone asked to make this a private lesson. You can still book; if the coach agrees, he will contact you to switch or refund.')}</p>`:''}${s.booked?`<p class="holnote bk">這個時段已由長期學生固定預約，不開放報名。想約其他時段的一對一，歡迎直接找教練。${E('Reserved by a regular student. Contact the coach for other private times.')}</p>`:''}
   <p class="note">場地費：一面場 NT$220，由當天出席的同學平分；若另外租借場地，依實際場租計算；排到自由場則免收場地費。<br>雨天停課會退費；事前請假可以改期但不退費，當堂也不收場地費。${E('Court fee: NT$220 per court, split among those who attend (borrowed courts at actual cost; free courts cost nothing). Rain cancellations are refunded. Absent with notice: reschedule, no refund, no court fee.')}</p>
-  <div class="row"><button class="btn" data-close>關閉${EI('Close')}</button><button class="main" data-pick="${s.id}" ${open?'':'disabled'}>${picked.has(s.id)?'取消選取'+EI('Remove'):'加入選課'+EI('Add')}</button></div>`)}
+  <div class="row"><button class="btn" data-close>關閉${EI('Close')}</button><button class="main" data-pick="${s.id}" ${open&&(!free||had)?'':'disabled'}>${free&&!had?'請先選課型'+EI('Choose first'):picked.has(s.id)?'取消選取'+EI('Remove'):'加入選課'+EI('Add')}</button></div>`)}
 function cart(){const[a,t,nt]=total();
   if(!a.length){show('<h2>購物車'+E('Cart')+'</h2><p class="note">還沒有選課。回到課程表點一堂課，按「加入選課」。'+E('Nothing here yet. Tap a class on the schedule and press “Add”.')+'</p><div class="row"><button class="main" data-close>回到課程表'+EI('Back')+'</button></div>');return}
   const sub=a.reduce((x,s)=>x+pprice(s),0);
-  show(`<h2>購物車（${a.length} 堂）${E(`Cart (${a.length})`)}</h2><ul style="list-style:none;padding:0">${a.map(s=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b><br><span class="note">${esc(tn(s.type))}・${esc(s.court)}・NT$${pprice(s).toLocaleString()}${ET(s.type)?E(esc(ET(s.type))):''}</span>${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・待教練確認</span>`:''}</span><button class="btn" data-rm="${esc(s.id)}" aria-label="移除 ${fmt(s.date)} ${s.time}">移除</button></li>`).join('')}</ul>
+  show(`<h2>購物車（${a.length} 堂）${E(`Cart (${a.length})`)}</h2><ul style="list-style:none;padding:0">${a.map(s=>`<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${fmt(s.date)}（${W[(s.date.getDay()+6)%7]}）${s.time}</b><br><span class="note">${esc(pmode[s.id]||tn(s.type))}・${esc(s.court)}・NT$${pprice(s).toLocaleString()}${ET(pmode[s.id]||s.type)?E(esc(ET(pmode[s.id]||s.type))):''}</span>${pmode[s.id]?`<br><span class="st wt">申請${esc(pmode[s.id])}・待教練確認</span>`:''}</span><button class="btn" data-rm="${esc(s.id)}" aria-label="移除 ${fmt(s.date)} ${s.time}">移除</button></li>`).join('')}</ul>
   <p>學費小計 NT$${sub.toLocaleString()}${EI('Subtotal')}${nt>=DISC?`<br>95 折後 NT$${t.toLocaleString()}${EI('after 5% off')}`:`<br><span class="note">再 ${DISC-nt} 堂打 95 折${EI(`${DISC-nt} more for 5% off`)}</span>`}<br><span class="note">場地費另計${EI('Court fee extra')}</span></p>
   <div class="row"><button class="btn" data-close>繼續選課${EI('Keep browsing')}</button><button class="main" id="checkout">填資料報名${EI('Check out')}</button></div>`)}
 let dupPaid=new Set(), dupNames={}, formVals={}, pmode={};
@@ -504,7 +513,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(d.f){filter=d.f;render()}else if(d.d){sel=+d.d;render();}
   else if(d.id)detail(slots.find(s=>s.id===d.id));
   else if(d.pick){picked.has(d.pick)?(picked.delete(d.pick),delete pmode[d.pick]):picked.add(d.pick);dlg.close();render()}
-  else if(d.pm!==undefined){if(d.pm)pmode[d.sid]=d.pm;else delete pmode[d.sid];b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));const fp=$('#fprice'),ss=slots.find(x=>x.id===d.sid);if(fp&&ss)fp.textContent=pprice(ss).toLocaleString();render()}
+  else if(d.pm!==undefined){if(d.pm)pmode[d.sid]=d.pm;else delete pmode[d.sid];b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));const fp=$('#fprice'),ss=slots.find(x=>x.id===d.sid);if(fp&&ss)fp.textContent=pprice(ss).toLocaleString();const pk=dlg.querySelector('[data-pick]');if(pk&&!picked.has(d.sid)){pk.disabled=false;pk.innerHTML='加入選課'+EI('Add')}render()}
   else if('close' in d)dlg.close();else if(b.id==='go'||b.id==='cartbtn'||'cart' in d)cart();else if(b.id==='checkout')form();else if(d.rm){picked.delete(d.rm);delete pmode[d.rm];render();cart()}});
 const DEMO=/[?&]demo\b/.test(location.search);
 if(DEMO){
@@ -581,7 +590,7 @@ function done(r,chosen,who,contact,modes={}){const asked=r.requested!=null?r.req
     <div class="pr"><span>帳號${E('Account')}</span><b>${esc(r.bank.acct)}</b><button class="btn sm" data-cp="${esc(String(r.bank.acct).replace(/-/g,''))}">複製</button></div>
     <ol><li>轉帳後請截圖，用 LINE 傳給教練，並告知<b>帳號末三碼</b>和<b>訂單編號</b>${E('Send the coach a screenshot on LINE with the last 3 digits of your account and your order number')}</li><li>教練確認收款後才會保留名額${E('Your spot is held once the coach confirms payment')}</li></ol></div>`
    :'<div class="pay">教練會用 LINE 傳繳費資訊給你，繳費後才會保留名額。'+E('The coach will send payment details on LINE. Your spot is held once you pay.')+'</div>'}
-  <p class="note">之後可以用右上角「查詢訂單」，輸入 ${esc(contact)} 查看報名和繳費狀態。${E(`Check status anytime under “My orders” with ${esc(contact)}.`)}</p>
+  <p class="note">之後可以按課表上方的訂單圖示（查詢訂單），輸入 ${esc(contact)} 查看報名和繳費狀態。${E(`Check status anytime with the order icon above the schedule (My orders), using ${esc(contact)}.`)}</p>
   <div class="row"><button class="btn" id="seeorder" data-c="${esc(contact)}">查看我的訂單${EI('My orders')}</button><button class="main" data-close>回到課程表${EI('Back')}</button></div>`;
   if(!dlg.open)dlg.showModal()}
 async function load(jump){
@@ -593,7 +602,6 @@ async function load(jump){
     {const f=add(mon,minWeek*7);minMo=(f.getFullYear()-m0.getFullYear())*12+f.getMonth()-m0.getMonth()}
     picked=new Set([...picked].filter(id=>slots.some(s=>s.id===id&&state(s)[2])));
     Object.keys(pmode).forEach(id=>{const s=slots.find(x=>x.id===id);if(!s||!canMode(s))delete pmode[id]});
-    offBox();
     if(jump){const f=slots.find(s=>state(s)[2]);if(f){week=weekOf(f.date);sel=(f.date.getDay()+6)%7}}
     $('#msg').innerHTML=slots.length?'點課程查看詳情，可一次選多堂。'+EI('Tap a class for details; you can pick several.'):'目前沒有開放的課程。'+EI('No classes open right now.');
   }catch(e){$('#msg').innerHTML='課表載入失敗。'+EI('Could not load the schedule.')+' <button class="btn" id="retry">重新載入'+EI('Retry')+'</button>'}
